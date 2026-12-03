@@ -10,6 +10,8 @@ let ME = null;
 let LEADS = [];
 // The current business's campaigns.
 let CAMPAIGNS = [];
+// This business's social post week plans (for the tab badge).
+let PLANS = [];
 // Shortcut: find one element with a CSS selector.
 const $ = (s) => document.querySelector(s);
 // Shortcut: make an element with optional text and class (text is always safe, never HTML).
@@ -507,9 +509,11 @@ async function refresh() {
   // No business: nothing to load.
   if (!bizId) return;
   // Inquiries, chats, profile, contacts, campaigns and logins, all at the same time.
-  await Promise.all([loadLeads(), loadConvos(), loadSetup(), loadContacts(), loadCampaigns(), loadLogins()]);
+  await Promise.all([loadLeads(), loadConvos(), loadSetup(), loadContacts(), loadCampaigns(), loadLogins(), loadPlans()]);
   // Show the campaign list (not an opened campaign).
   closeCampaign();
+  // Show the week plan list (not an opened plan).
+  closePlan();
   // Update the "today" sentence and tab badges.
   paintToday();
   // This site's address.
@@ -551,6 +555,8 @@ function paintToday() {
   setCount('#leadsCount', fresh);
   // Campaigns badge.
   setCount('#reviewCount', toReview);
+  // Social posts badge: posts still waiting for review across all week plans.
+  setCount('#socialCount', PLANS.reduce((n, p) => n + (p.counts.review || 0), 0));
 }
 
 // ---------- Tabs ----------
@@ -1325,6 +1331,160 @@ $('#dSend').addEventListener('click', async () => {
     renderCampaign(true);
   // Problem: show it.
   } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
+});
+
+// ---------- Social posts (weekly planner, test mode) ----------
+// The week plan that is open (null = showing the list).
+let openPlanId = null;
+
+// "Monday 8 Dec" from a YYYY-MM-DD date.
+const dayLabel = (date) => new Date(`${date}T12:00:00`).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' });
+
+// Load and show the list of week plans.
+async function loadPlans() {
+  // Ask the server.
+  PLANS = await api(`/businesses/${bizId}/social/plans`);
+  const box = $('#plans');
+  // None yet: a friendly empty message.
+  if (!PLANS.length) { box.replaceChildren(el('div', 'No week plans yet. Click "Plan my week" above.', 'empty')); return; }
+  // One clickable row per plan (same look as the campaign list):
+  box.replaceChildren(...PLANS.map((p) => {
+    const row = el('div', null, 'camp');
+    // reachable with the keyboard and announced as a button,
+    row.tabIndex = 0;
+    row.setAttribute('role', 'button');
+    const left = el('div');
+    // "Week of Monday 8 Dec" plus the focus (if any) and when it was made,
+    left.append(el('b', `Week of ${dayLabel(p.weekStart)}`), el('div', `${p.focus ? `Focus: ${p.focus}. ` : ''}Planned ${fmt(p.createdAt)}`, 'muted'));
+    // the counts (to review, approved, skipped),
+    row.append(left, countChips(p.counts));
+    // clicking, Enter or Space opens it.
+    row.addEventListener('click', () => openPlan(p.id));
+    row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPlan(p.id); } });
+    return row;
+  }));
+}
+
+// Close an opened plan and show the list again.
+function closePlan() {
+  // Forget it.
+  openPlanId = null;
+  // Swap the views.
+  $('#planDetail').classList.add('hidden'); $('#planList').classList.remove('hidden');
+}
+
+// "All week plans": close, reload, update badges.
+$('#pBack').addEventListener('click', async () => { closePlan(); await loadPlans(); paintToday(); });
+
+// "Plan my week": ask the AI for 7 posts, then open the new plan.
+$('#pCreate').addEventListener('click', async () => {
+  const btn = $('#pCreate'), msg = $('#pMsg'), busy = $('#pBusy');
+  // Lock the button and say what's happening (the AI can take up to a minute).
+  btn.disabled = true; msg.textContent = ''; busy.textContent = 'Writing your week… this can take up to a minute.';
+  try {
+    // Create the plan with the optional focus.
+    const plan = await api(`/businesses/${bizId}/social/plans`, { method: 'POST', body: JSON.stringify({ focus: $('#pFocus').value }) });
+    // Clear the focus box, refresh the list and badges, and open the new plan.
+    $('#pFocus').value = '';
+    await loadPlans(); paintToday();
+    openPlan(plan.id);
+  // Problem: show it.
+  } catch (err) { msg.textContent = err.message; }
+  // Either way, unlock the button.
+  finally { btn.disabled = false; busy.textContent = ''; }
+});
+
+// Open one week plan.
+async function openPlan(id) {
+  // Remember it, swap the views, clear old messages.
+  openPlanId = id;
+  $('#planList').classList.add('hidden'); $('#planDetail').classList.remove('hidden');
+  $('#pDetailMsg').textContent = '';
+  // Show its posts.
+  await renderPlan();
+}
+
+// Draw the opened plan: title, counts and one card per post.
+async function renderPlan() {
+  // Closed meanwhile: stop.
+  if (!openPlanId) return;
+  // Ask the server for it.
+  const plan = await api(`/social/plans/${openPlanId}`);
+  // Title, focus line and counts.
+  $('#pTitle').textContent = `Week of ${dayLabel(plan.weekStart)}`;
+  $('#pFocusLine').textContent = `${plan.focus ? `Focus: ${plan.focus}. ` : ''}${plan.mode === 'ai' ? 'Written by AI' : 'Written from your profile (AI is off)'}.`;
+  $('#pCounts').replaceChildren(countChips(plan.counts));
+  // "Approve all" only when posts are waiting.
+  $('#pApproveAll').disabled = !plan.counts.review;
+  // One card per post.
+  $('#pPosts').replaceChildren(...plan.posts.map(postCard));
+}
+
+// Build one post card with editable fields and Approve / Skip / Save buttons.
+function postCard(post) {
+  // The card, styled by its status.
+  const card = el('div', null, `post ${post.status}`);
+  // Header: day and date, theme and status chips.
+  const head = el('div', null, 'head');
+  head.append(el('b', dayLabel(post.date)), el('span', post.theme, 'chip'), el('span', post.status === 'review' ? 'to review' : post.status, `chip ${post.status}`));
+  // A unique prefix so each label points at its own field.
+  const uid = `p${post.id.slice(0, 8)}`;
+  // Helper: a label tied to a field id.
+  const label = (text, forId) => { const l = el('label', text); l.htmlFor = forId; return l; };
+  // The caption box.
+  const caption = document.createElement('textarea'); caption.id = `${uid}c`; caption.value = post.caption; caption.maxLength = 2200;
+  // A live character count (Instagram allows 2,200).
+  const chars = el('div', '', 'chars');
+  const count = () => { chars.textContent = `${caption.value.length} / 2200`; };
+  caption.addEventListener('input', count); count();
+  // Time and hashtags.
+  const time = document.createElement('input'); time.type = 'time'; time.id = `${uid}t`; time.value = post.time;
+  const tags = document.createElement('input'); tags.id = `${uid}h`; tags.value = post.hashtags.join(' ');
+  const meta = el('div', null, 'meta');
+  const tWrap = el('div'); tWrap.append(label('Time', time.id), time);
+  const hWrap = el('div'); hWrap.append(label('Hashtags', tags.id), tags);
+  meta.append(tWrap, hWrap);
+  // Which real photo to use.
+  const photo = document.createElement('input'); photo.id = `${uid}p`; photo.value = post.photoIdea; photo.maxLength = 300;
+  // A row of buttons.
+  const actions = el('div', null, 'row');
+  // Helper: a button that saves the edits, optionally with a new status, then redraws.
+  const act = (text, status, cls = 'btn secondary') => {
+    const b = el('button', text, cls);
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        await api(`/social/posts/${post.id}`, { method: 'PATCH', body: JSON.stringify({ caption: caption.value, hashtags: tags.value, time: time.value, photoIdea: photo.value, status }) });
+        // Redraw the plan and update the tab badge.
+        await renderPlan(); await loadPlans(); paintToday();
+      // Problem: show it on the card.
+      } catch (err) { b.disabled = false; alert(err.message); }
+    });
+    return b;
+  };
+  // Approve (unless already approved), Skip (unless skipped), and Save edits.
+  if (post.status !== 'approved') actions.append(act('Approve', 'approved', 'btn'));
+  if (post.status !== 'skipped') actions.append(act('Skip', 'skipped'));
+  actions.append(act('Save edits', undefined));
+  // Put the card together.
+  card.append(head, label('Caption', caption.id), caption, chars, meta, label('Photo to use', photo.id), photo);
+  // Price warning, if the caption mentions a price not in the profile.
+  if (post.warning) card.append(el('div', `⚠️ ${post.warning}`, 'warn'));
+  card.append(actions);
+  return card;
+}
+
+// "Approve all remaining": approve, then redraw.
+$('#pApproveAll').addEventListener('click', async () => {
+  await api(`/social/plans/${openPlanId}/approve-all`, { method: 'POST' });
+  await renderPlan(); await loadPlans(); paintToday();
+});
+
+// "Delete this plan": confirm, delete, back to the list.
+$('#pDelete').addEventListener('click', async () => {
+  if (!confirm('Delete this week plan and all 7 posts?')) return;
+  await api(`/social/plans/${openPlanId}`, { method: 'DELETE' });
+  closePlan(); await loadPlans(); paintToday();
 });
 
 // Start the chat preview animation.

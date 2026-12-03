@@ -405,6 +405,34 @@
     /* Error text under an email. */
     .email .err { color: var(--bad); font-size: 13px; margin-top: 6px; }
 
+    /* Social post cards: one column on phones, two on wide screens. */
+    .posts { display: grid; gap: 12px; }
+    @media (min-width: 1000px) { .posts { grid-template-columns: 1fr 1fr; } }
+    /* One social post card (same look as an email card), sliding in gently when drawn. */
+    .post { background: color-mix(in srgb, var(--raised) 84%, transparent); border: 1px solid var(--hair); border-radius: 22px; padding: 20px; transition: opacity .2s, border-color .2s; animation: postIn .35s ease both; }
+    /* Each card starts a little later than the one before, so the week "deals out" like cards. */
+    .post:nth-child(2) { animation-delay: .04s; } .post:nth-child(3) { animation-delay: .08s; } .post:nth-child(4) { animation-delay: .12s; }
+    .post:nth-child(5) { animation-delay: .16s; } .post:nth-child(6) { animation-delay: .2s; } .post:nth-child(7) { animation-delay: .24s; }
+    @keyframes postIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    /* Approved posts get a purple border; skipped ones fade. */
+    .post.approved { border-color: color-mix(in srgb, var(--dusk) 45%, var(--hair)); }
+    .post.skipped { opacity: .6; }
+    /* The day, date and chips line at the top of a card. */
+    .post .head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    /* The caption box. */
+    .post textarea { min-height: 150px; }
+    /* Time and hashtags side by side (stacked on phones). */
+    .post .meta { display: grid; grid-template-columns: 120px 1fr; gap: 8px; margin-top: 8px; }
+    @media (max-width: 520px) { .post .meta { grid-template-columns: 1fr; } }
+    /* Small labels above fields inside a card. */
+    .post label { font-size: 13px; margin: 8px 0 4px; }
+    /* Character count under the caption. */
+    .post .chars { font-size: 12px; color: var(--slate); text-align: right; margin-top: 4px; }
+    /* Price warning. */
+    .post .warn { color: var(--bad); font-size: 14px; margin-top: 8px; }
+    /* No sliding in for people who prefer less motion. */
+    @media (prefers-reduced-motion: reduce) { .post { animation: none; } }
+
     /* The owner logins list. */
     .logins { display: grid; gap: 8px; margin: 10px 0 4px; }
     .login-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--hair); border-radius: 16px; }
@@ -630,6 +658,7 @@
       <nav id="tabs" aria-label="Sections">
         <button data-tab="leads" class="active">Inquiries<span class="count hidden" id="leadsCount"></span></button>
         <button data-tab="campaigns">Email campaigns<span class="count hidden" id="reviewCount"></span></button>
+        <button data-tab="social">Social posts<span class="count hidden" id="socialCount"></span></button>
         <button data-tab="chats">Conversations</button>
         <button data-tab="contacts">Contacts</button>
         <button data-tab="grow">Quick message</button>
@@ -729,6 +758,41 @@
           </div>
           <!-- Each email card is added here. -->
           <div id="dMessages"></div>
+        </div>
+      </section>
+
+      <!-- SOCIAL POSTS -->
+      <!-- Social posts tab: the AI plans a week of Facebook/Instagram posts; the owner edits, approves or skips each. -->
+      <section data-panel="social" class="hidden">
+        <!-- Test-mode notice: nothing is posted yet. -->
+        <div class="banner-note test">Test mode: nothing is posted to Facebook or Instagram yet. Approve the posts you like; posting on schedule comes next.</div>
+        <!-- The plan list and the "Plan my week" form. -->
+        <div id="planList">
+          <div class="card">
+            <h2>Plan next week's posts</h2>
+            <p class="muted">The AI writes 7 posts (Monday to Sunday) from your Business setup: caption, hashtags, best time and which of your own photos to use. Prices only come from your profile.</p>
+            <label for="pFocus">Focus for the week <small>(optional)</small></label>
+            <input id="pFocus" maxlength="300" placeholder="e.g. Push our Christmas package" />
+            <div class="row"><button class="btn" id="pCreate">Plan my week</button><span id="pBusy" class="muted"></span></div>
+            <div id="pMsg" class="msg err"></div>
+          </div>
+          <div class="card"><h2>Your week plans</h2><div id="plans"></div></div>
+        </div>
+        <!-- One plan opened: its 7 posts to read, edit, approve or skip. -->
+        <div id="planDetail" class="hidden">
+          <div class="row" style="margin-top:0;margin-bottom:14px"><button class="btn secondary small" id="pBack">All week plans</button></div>
+          <div class="card lift">
+            <h2 id="pTitle"></h2>
+            <div id="pFocusLine" class="muted"></div>
+            <div id="pCounts" class="chips" style="margin-top:8px"></div>
+            <div class="row">
+              <button class="btn" id="pApproveAll">Approve all remaining</button>
+              <button class="btn secondary" id="pDelete">Delete this plan</button>
+            </div>
+            <div id="pDetailMsg" class="msg"></div>
+          </div>
+          <!-- Each post card is added here. -->
+          <div id="pPosts" class="posts"></div>
         </div>
       </section>
 

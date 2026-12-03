@@ -23,6 +23,8 @@ import { previewAudience, createCampaign, listCampaigns, getCampaign, getMessage
 import { mailerInfo, sendEmail } from './lib/mailer.js';
 // WhatsApp and Instagram: check Meta's webhook, read incoming messages, send replies.
 import { socialInfo, verifyChallenge, isValidSignature, extractMessages, isDuplicate, sendReply } from './lib/social.js';
+// Orikella Social weekly post planner: make, list, open, edit, approve and delete week plans.
+import { createWeekPlan, listWeekPlans, getWeekPlan, getPost, updatePost, approveAllPosts, deleteWeekPlan } from './lib/planner.js';
 // Security helpers: password checks, login lockout, sessions (cookies), rate limits and safety headers.
 import {
   safeEqual,
@@ -1189,6 +1191,38 @@ admin.post('/campaigns/:cid/approve-all', ownCampaign, handle((req) => ({ approv
 admin.post('/campaigns/:cid/send', ownCampaign, handle((req) => startSending(req.params.cid)));
 // Edit or approve/skip one email.
 admin.patch('/messages/:mid', ownMessage, handle((req) => updateMessage(req.params.mid, req.body || {})));
+
+// ----- Social posts: weekly planner (Orikella Social, TEST MODE: nothing is posted) -----
+
+// Planning a week calls the AI, which costs money: at most 20 plans per business per hour.
+const planLimit = rateLimiter({ windowMs: 60 * 60_000, max: 20 });
+// Guard: the plan in the address must belong to a business this person can see.
+const ownPlan = (req, res, next) => (canSee(req, getWeekPlan(req.params.pid)?.businessId) ? next() : res.status(404).json({ error: 'Not found' }));
+// Guard: same for one post.
+const ownPost = (req, res, next) => (canSee(req, getPost(req.params.sid)?.businessId) ? next() : res.status(404).json({ error: 'Not found' }));
+
+// All week plans of a business, newest first.
+admin.get('/businesses/:id/social/plans', withBiz((biz) => listWeekPlans(biz.id)));
+// Plan next week: the AI drafts 7 posts that wait for the owner's review.
+admin.post('/businesses/:id/social/plans', async (req, res) => {
+  // Too many plans this hour: answer 429.
+  if (!planLimit(req.params.id).allowed) return res.status(429).json({ error: 'You have planned a lot of weeks this hour. Please try again later.' });
+  try {
+    // Write the week (waits for the AI) and send it back.
+    res.json(await createWeekPlan(req.params.id, { focus: req.body?.focus }));
+  } catch (err) {
+    // Unknown business or other problem: show why.
+    res.status(400).json({ error: err.message });
+  }
+});
+// One plan with its 7 posts.
+admin.get('/social/plans/:pid', ownPlan, handle((req) => getWeekPlan(req.params.pid)));
+// Approve every post still waiting in a plan.
+admin.post('/social/plans/:pid/approve-all', ownPlan, handle((req) => ({ approved: approveAllPosts(req.params.pid) })));
+// Delete a plan and its posts.
+admin.delete('/social/plans/:pid', ownPlan, handle((req) => (deleteWeekPlan(req.params.pid) ? { ok: true } : null)));
+// Edit one post, or approve/skip it.
+admin.patch('/social/posts/:sid', ownPost, handle((req) => updatePost(req.params.sid, req.body || {})));
 
 // Attach all the dashboard routes under /api/admin.
 app.use('/api/admin', admin);
