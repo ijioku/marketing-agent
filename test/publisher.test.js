@@ -73,9 +73,9 @@ test('file types are read from the bytes, not the name', () => {
 });
 
 // Test: uploads get random names and size limits.
-test('uploads are saved under random names with size limits', () => {
+test('uploads are saved under random names with size limits', async () => {
   // A photo saves, with a cleaned display name and a random file name.
-  const m = media.saveMedia(BIZ, JPG, '../../evil<b>.jpg');
+  const m = await media.saveMedia(BIZ, JPG, '../../evil<b>.jpg');
   // It is recognised as a photo,
   assert.equal(m.kind, 'image');
   // its display name has the dangerous characters removed,
@@ -83,11 +83,11 @@ test('uploads are saved under random names with size limits', () => {
   // and the file is saved under its random id.
   assert.ok(fs.existsSync(path.join(TMP, 'uploads', `${m.id}.jpg`)));
   // A fake "photo" that is really text is refused.
-  assert.throws(() => media.saveMedia(BIZ, pad(Buffer.from('hello')), 'x.jpg'), /Only JPG/);
+  await assert.rejects(media.saveMedia(BIZ, pad(Buffer.from('hello')), 'x.jpg'), /Only JPG/);
   // A photo over 8 MB is refused.
   const big = Buffer.concat([JPG, Buffer.alloc(media.MAX_IMAGE_BYTES)]);
   // Refused as too big.
-  assert.throws(() => media.saveMedia(BIZ, big, 'big.jpg'), /too big/);
+  await assert.rejects(media.saveMedia(BIZ, big, 'big.jpg'), /too big/);
 });
 
 // Test: each platform's rules are checked.
@@ -113,7 +113,7 @@ test('platform rules are checked', () => {
 // Test: Send now gives every ticked platform a test result.
 test('Send now goes to every ticked platform (test mode, nothing posted)', async () => {
   // Upload a video, then send it to all four platforms.
-  const v = media.saveMedia(BIZ, MP4, 'jollof.mp4');
+  const v = await media.saveMedia(BIZ, MP4, 'jollof.mp4');
   // Includes a made-up platform "myspace", which should be dropped.
   const r = await pub.createPublish(BIZ, { caption: 'Fresh jollof today!', mediaId: v.id, platforms: ['facebook', 'instagram', 'tiktok', 'youtube', 'myspace'] });
   // Unknown platforms are dropped; the four real ones each get a test result.
@@ -133,11 +133,11 @@ test('bad posts are refused with clear reasons', async () => {
   // Nothing to post.
   await assert.rejects(pub.createPublish(BIZ, { caption: '  ', platforms: ['facebook'] }), /Write a caption/);
   // A photo sent to TikTok.
-  const p = media.saveMedia(BIZ, PNG, 'menu.png');
+  const p = await media.saveMedia(BIZ, PNG, 'menu.png');
   // TikTok refuses a photo.
   await assert.rejects(pub.createPublish(BIZ, { caption: 'Menu', mediaId: p.id, platforms: ['tiktok'] }), /only accepts videos/);
   // Another business's upload can't be used.
-  const theirs = media.saveMedia(OTHER, JPG, 'gym.jpg');
+  const theirs = await media.saveMedia(OTHER, JPG, 'gym.jpg');
   // The other business's photo is refused.
   await assert.rejects(pub.createPublish(BIZ, { caption: 'Hi', mediaId: theirs.id, platforms: ['facebook'] }), /not found/);
   // A time in the past, or too far ahead.
@@ -187,11 +187,11 @@ test('AI caption falls back to a profile-only caption when AI is off', async () 
 });
 
 // Test: the demo cleanup removes a business's files.
-test('demo cleanup deletes a business\'s uploads', () => {
+test('demo cleanup deletes a business\'s uploads', async () => {
   // The other business has one upload saved above.
   const before = fs.readdirSync(path.join(TMP, 'uploads')).length;
   // Delete that business's uploads.
-  media.deleteMediaFor(OTHER);
+  await media.deleteMediaFor(OTHER);
   // One fewer file in the folder.
   assert.equal(fs.readdirSync(path.join(TMP, 'uploads')).length, before - 1);
 });

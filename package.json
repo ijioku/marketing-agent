@@ -12,6 +12,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "dependencies": {
+    "aws4fetch": "1.0.20",
     "express": "^5.3.0",
     "pg": "^8.23.1"
   },

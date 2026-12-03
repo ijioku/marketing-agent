@@ -41,3 +41,20 @@ services:
         sync: false
       - key: SUPPORT_EMAIL
         sync: false
+      # Cloud storage (Cloudflare R2) for uploaded photos and videos, so they survive restarts.
+      # The Cloudflare account id.
+      - key: R2_ACCOUNT_ID
+        # Typed into Render, not stored here.
+        sync: false
+      # The R2 token's Access Key ID.
+      - key: R2_ACCESS_KEY_ID
+        # Typed into Render, not stored here.
+        sync: false
+      # The R2 token's secret.
+      - key: R2_SECRET_ACCESS_KEY
+        # Typed into Render, not stored here.
+        sync: false
+      # The bucket name.
+      - key: R2_BUCKET
+        # Typed into Render, not stored here.
+        sync: false

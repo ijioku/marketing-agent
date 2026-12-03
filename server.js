@@ -26,7 +26,7 @@ import { socialInfo, verifyChallenge, isValidSignature, extractMessages, isDupli
 // Orikella Social weekly post planner: make, list, open, edit, approve and delete week plans.
 import { createWeekPlan, listWeekPlans, getWeekPlan, getPost, updatePost, approveAllPosts, deleteWeekPlan } from './lib/planner.js';
 // Orikella Social "New post": upload photos/videos, send one post to many platforms, schedule it.
-import { saveMedia, MAX_VIDEO_BYTES } from './lib/media.js';
+import { saveMedia, MAX_VIDEO_BYTES, storageMode } from './lib/media.js';
 // Send, list, look up and cancel posts; the scheduler; and the platform list.
 import { createPublish, listPublish, getPublish, cancelPublish, runDuePosts, platformInfo } from './lib/publisher.js';
 // Security helpers: password checks, login lockout, sessions (cookies), rate limits and safety headers.
@@ -972,6 +972,8 @@ admin.get('/status', (req, res) =>
     social: socialInfo(),
     // The platforms the "New post" screen can send to, their rules and whether each is live.
     socialPlatforms: platformInfo(),
+    // Where uploaded photos and videos are kept: "r2" (cloud) or "local" (lost on Render restarts).
+    uploadStorage: storageMode(),
     // How long before an inquiry needs a follow-up.
     followUpAfterHours: FOLLOW_UP_AFTER_HOURS,
   })
@@ -1248,18 +1250,18 @@ admin.post(
   '/businesses/:id/social/media',
   // Read the raw file, only for photo/video types, up to the video size limit (plus a little room).
   express.raw({ type: ['image/*', 'video/*'], limit: MAX_VIDEO_BYTES + 1024 }),
-  // The code that handles the upload:
-  (req, res) => {
+  // The code that handles the upload (async: saving to cloud storage takes a moment):
+  async (req, res) => {
     // Too many uploads this hour: answer 429.
     if (!uploadLimit(req.params.id).allowed) return res.status(429).json({ error: 'Too many uploads this hour. Please try again later.' });
     // No file arrived (wrong type or empty body).
     if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Choose a photo or video to upload.' });
     try {
-      // Save it (throws if it isn't a real photo/video or is too big) and send back its record.
-      res.json(saveMedia(req.params.id, req.body, req.get('x-file-name') || ''));
+      // Save it (throws if it isn't a real photo/video, is too big, or storage fails) and send back its record.
+      res.json(await saveMedia(req.params.id, req.body, req.get('x-file-name') || ''));
     } catch (err) {
-      // Show why it was refused.
-      res.status(400).json({ error: err.message });
+      // Show why it failed: 502 if our storage failed, 400 if the file was refused.
+      res.status(err.status || 400).json({ error: err.message });
     }
   }
 );
@@ -1325,6 +1327,8 @@ app.listen(PORT, () => {
   // Print which storage is in use.
   console.log(`Storage: ${storage === 'database' ? 'Postgres database (DATABASE_URL)' : 'local files'}`);
   // Print whether real AI is on.
+  // Say where uploaded photos and videos are kept.
+  console.log(`Uploads: ${storageMode() === 'r2' ? 'Cloudflare R2 cloud storage' : 'local folder (lost on Render restarts; add the R2_ settings)'}`);
   console.log(`AI mode: ${ai.enabled ? `ON (${ai.model})` : 'OFFLINE rules (add AI_API_KEY to .env for real AI)'}`);
   // Read the email settings.
   const mail = mailerInfo();
