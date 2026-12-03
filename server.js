@@ -12,7 +12,7 @@ import { getBusiness, listBusinesses, saveBusiness, publicProfile, isValidId } f
 // Storage: conversations, inquiries (leads), referrals and follow-ups.
 import { initStore, getConversation, appendMessages, listConversations, upsertLead, listLeads, updateLeadStatus, addReferralLead, referralCounts, getLead, markFollowedUp } from './lib/store.js';
 // The AI: chat replies, message drafts and campaign goals.
-import { chatReply, draftMessage, draftKinds, aiInfo, CAMPAIGN_GOALS } from './lib/ai.js';
+import { chatReply, draftMessage, draftKinds, aiInfo, CAMPAIGN_GOALS, writeCaption } from './lib/ai.js';
 // The text of the privacy policy and terms pages.
 import { privacyBody, termsBody } from './lib/legal.js';
 // Customer contact lists: CSV import, delete, unsubscribe and invite (referral) codes.
@@ -25,6 +25,9 @@ import { mailerInfo, sendEmail } from './lib/mailer.js';
 import { socialInfo, verifyChallenge, isValidSignature, extractMessages, isDuplicate, sendReply } from './lib/social.js';
 // Orikella Social weekly post planner: make, list, open, edit, approve and delete week plans.
 import { createWeekPlan, listWeekPlans, getWeekPlan, getPost, updatePost, approveAllPosts, deleteWeekPlan } from './lib/planner.js';
+// Orikella Social "New post": upload photos/videos, send one post to many platforms, schedule it.
+import { saveMedia, MAX_VIDEO_BYTES } from './lib/media.js';
+import { createPublish, listPublish, getPublish, cancelPublish, runDuePosts, platformInfo } from './lib/publisher.js';
 // Security helpers: password checks, login lockout, sessions (cookies), rate limits and safety headers.
 import {
   safeEqual,
@@ -834,7 +837,9 @@ admin.use((req, res, next) => {
     // Refuse requests sent by other websites.
     if (origin && origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).json({ error: 'Blocked: request came from another website.' });
     // Refuse changes that aren't JSON (except DELETE, which has no body).
-    if (req.method !== 'DELETE' && !req.is('application/json')) return res.status(415).json({ error: 'Expected JSON.' });
+    // (Photo and video uploads for social posts are the one exception: they send the file itself.)
+    const isUpload = req.path.endsWith('/social/media') && req.is(['image/*', 'video/*']);
+    if (req.method !== 'DELETE' && !req.is('application/json') && !isUpload) return res.status(415).json({ error: 'Expected JSON.' });
   }
   // All checks passed: run the route.
   next();
@@ -963,6 +968,8 @@ admin.get('/status', (req, res) =>
     weakPassword: isAdmin(req) && isWeakPassword(ADMIN_PASSWORD),
     // WhatsApp/Instagram connection status.
     social: socialInfo(),
+    // The platforms the "New post" screen can send to, their rules and whether each is live.
+    socialPlatforms: platformInfo(),
     // How long before an inquiry needs a follow-up.
     followUpAfterHours: FOLLOW_UP_AFTER_HOURS,
   })
@@ -1224,6 +1231,60 @@ admin.delete('/social/plans/:pid', ownPlan, handle((req) => (deleteWeekPlan(req.
 // Edit one post, or approve/skip it.
 admin.patch('/social/posts/:sid', ownPost, handle((req) => updatePost(req.params.sid, req.body || {})));
 
+// ----- Social posts: "New post", send once to many platforms (TEST MODE: nothing is posted) -----
+
+// Uploads use disk space: at most 60 per business per hour.
+const uploadLimit = rateLimiter({ windowMs: 60 * 60_000, max: 60 });
+// "Write with AI" calls the AI: at most 60 captions per business per hour.
+const captionLimit = rateLimiter({ windowMs: 60 * 60_000, max: 60 });
+// Guard: the post in the address must belong to a business this person can see.
+const ownPublish = (req, res, next) => (canSee(req, getPublish(req.params.pubId)?.businessId) ? next() : res.status(404).json({ error: 'Not found' }));
+
+// Upload one photo or video. The browser sends the file itself (not JSON); its real type is checked from its bytes.
+admin.post(
+  '/businesses/:id/social/media',
+  // Read the raw file, only for photo/video types, up to the video size limit (plus a little room).
+  express.raw({ type: ['image/*', 'video/*'], limit: MAX_VIDEO_BYTES + 1024 }),
+  (req, res) => {
+    // Too many uploads this hour: answer 429.
+    if (!uploadLimit(req.params.id).allowed) return res.status(429).json({ error: 'Too many uploads this hour. Please try again later.' });
+    // No file arrived (wrong type or empty body).
+    if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Choose a photo or video to upload.' });
+    try {
+      // Save it (throws if it isn't a real photo/video or is too big) and send back its record.
+      res.json(saveMedia(req.params.id, req.body, req.get('x-file-name') || ''));
+    } catch (err) {
+      // Show why it was refused.
+      res.status(400).json({ error: err.message });
+    }
+  }
+);
+// "Write with AI": one caption for the New post screen.
+admin.post('/businesses/:id/social/caption', async (req, res) => {
+  // Too many this hour: answer 429.
+  if (!captionLimit(req.params.id).allowed) return res.status(429).json({ error: 'Too many AI captions this hour. Please try again later.' });
+  // Load the business.
+  const biz = getBusiness(req.params.id);
+  // Missing: 404.
+  if (!biz) return res.status(404).json({ error: 'Business not found' });
+  // Write the caption from the owner's idea and send it back.
+  res.json(await writeCaption(biz, req.body?.idea));
+});
+// All posts of a business (sent, scheduled, cancelled), newest first.
+admin.get('/businesses/:id/social/publish', withBiz((biz) => listPublish(biz.id)));
+// Send a post now, or schedule it, to the ticked platforms.
+admin.post('/businesses/:id/social/publish', async (req, res) => {
+  try {
+    // Create it (sends straight away unless a time was chosen) and send back the result.
+    res.json(await createPublish(req.params.id, req.body || {}));
+  } catch (err) {
+    // Missing platform, platform rule broken, bad time...: show why.
+    res.status(400).json({ error: err.message });
+  }
+});
+// Cancel a scheduled post.
+admin.post('/social/publish/:pubId/cancel', ownPublish, handle((req) => cancelPublish(req.params.pubId)));
+
 // Attach all the dashboard routes under /api/admin.
 app.use('/api/admin', admin);
 
@@ -1265,6 +1326,8 @@ app.listen(PORT, () => {
   const mail = mailerInfo();
   // Print whether email is live or in test mode.
   console.log(`Email: ${mail.live ? `LIVE via ${mail.provider}` : mail.provider === 'log' ? 'TEST mode, emails saved to data/outbox.json, nothing is sent' : `${mail.provider} NOT configured`}`);
+  // The social post scheduler: every 30 seconds, send scheduled posts whose time has come (test mode for now).
+  setInterval(() => runDuePosts().catch((err) => console.error('[social] scheduler error:', err.message)), 30_000);
   // Warn if the admin password is weak.
   if (isWeakPassword(ADMIN_PASSWORD)) console.log(`Dashboard password is weak${ADMIN_PASSWORD === 'changeme' ? ' (changeme)' : ''}. Set a strong ADMIN_PASSWORD in .env before going live.\n`);
 });

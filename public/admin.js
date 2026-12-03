@@ -509,7 +509,7 @@ async function refresh() {
   // No business: nothing to load.
   if (!bizId) return;
   // Inquiries, chats, profile, contacts, campaigns and logins, all at the same time.
-  await Promise.all([loadLeads(), loadConvos(), loadSetup(), loadContacts(), loadCampaigns(), loadLogins(), loadPlans()]);
+  await Promise.all([loadLeads(), loadConvos(), loadSetup(), loadContacts(), loadCampaigns(), loadLogins(), loadPlans(), loadPublish()]);
   // Show the campaign list (not an opened campaign).
   closeCampaign();
   // Show the week plan list (not an opened plan).
@@ -1466,6 +1466,20 @@ function postCard(post) {
   if (post.status !== 'approved') actions.append(act('Approve', 'approved', 'btn'));
   if (post.status !== 'skipped') actions.append(act('Skip', 'skipped'));
   actions.append(act('Save edits', undefined));
+  // "Use in New post": copy the caption and hashtags into the New post screen at the top.
+  const use = el('button', 'Use in New post', 'btn secondary');
+  use.addEventListener('click', () => {
+    // Caption, a blank line, then the hashtags.
+    $('#nCaption').value = `${caption.value.trim()}\n\n${tags.value.trim()}`.trim();
+    // Use the photo idea as the AI idea too, then re-check the platform rules.
+    $('#nIdea').value = photo.value;
+    checkComposer();
+    // Go back to the list view and scroll up to the New post screen.
+    closePlan();
+    $('#composer').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    $('#nCaption').focus({ preventScroll: true });
+  });
+  actions.append(use);
   // Put the card together.
   card.append(head, label('Caption', caption.id), caption, chars, meta, label('Photo to use', photo.id), photo);
   // Price warning, if the caption mentions a price not in the profile.
@@ -1486,6 +1500,182 @@ $('#pDelete').addEventListener('click', async () => {
   await api(`/social/plans/${openPlanId}`, { method: 'DELETE' });
   closePlan(); await loadPlans(); paintToday();
 });
+
+// ---------- New post: post once, send to every ticked platform (test mode) ----------
+// The uploaded photo/video's record from the server (null = none attached).
+let nMedia = null;
+// The preview's temporary address, so it can be freed when replaced.
+let nPreviewUrl = '';
+
+// Draw one checkbox per platform from the server's list (Facebook and Instagram ticked by default).
+function drawPlatforms() {
+  // The platforms and their rules, from the dashboard status.
+  const plats = STATUS?.socialPlatforms || {};
+  // Already drawn: keep the owner's ticks.
+  if ($('#nPlatforms').children.length) return;
+  $('#nPlatforms').replaceChildren(...Object.entries(plats).map(([key, p]) => {
+    // The pill is a label, so tapping anywhere on it ticks the box.
+    const lab = el('label', null, 'plat');
+    const box = document.createElement('input'); box.type = 'checkbox'; box.value = key; box.checked = key === 'facebook' || key === 'instagram';
+    // Re-check the rules whenever a box changes.
+    box.addEventListener('change', checkComposer);
+    // Name, "(test mode)" if not live, and the platform's note.
+    const text = el('span', `${p.label}${p.live ? '' : ' (test mode)'}`);
+    if (p.note) text.append(el('small', p.note));
+    lab.append(box, text);
+    return lab;
+  }));
+}
+
+// The platforms currently ticked.
+const tickedPlatforms = () => [...document.querySelectorAll('#nPlatforms input:checked')].map((b) => b.value);
+
+// Check the post against each ticked platform's rules and list the problems (same rules as the server).
+function checkComposer() {
+  const plats = STATUS?.socialPlatforms || {};
+  const caption = $('#nCaption').value.trim();
+  const chosen = tickedPlatforms();
+  const problems = [];
+  // Rules for each ticked platform.
+  for (const key of chosen) {
+    const p = plats[key];
+    // Instagram, TikTok and YouTube need media; TikTok and YouTube need a video.
+    const needsMedia = key !== 'facebook';
+    const videoOnly = key === 'tiktok' || key === 'youtube';
+    if (needsMedia && !nMedia) problems.push(`${p.label} needs a ${videoOnly ? 'video' : 'photo or video'}.`);
+    else if (videoOnly && nMedia && nMedia.kind !== 'video') problems.push(`${p.label} only accepts videos, not photos.`);
+    if (caption.length > p.maxCaption) problems.push(`The caption is too long for ${p.label} (max ${p.maxCaption}).`);
+  }
+  // YouTube's title is the first line.
+  if (chosen.includes('youtube') && caption.split('\n')[0].length > 100) problems.push('For YouTube, keep the first line (the title) under 100 characters.');
+  // Nothing ticked, or nothing to post.
+  if (!chosen.length) problems.push('Tick at least one platform.');
+  if (!caption && !nMedia) problems.push('Write a caption or add a photo or video.');
+  // Show the problems and set the button text, e.g. "Send to 2 platforms".
+  $('#nProblems').replaceChildren(...problems.map((t) => el('li', t)));
+  const later = document.querySelector('input[name="nWhen"]:checked').value === 'later';
+  $('#nSend').textContent = `${later ? 'Schedule for' : 'Send to'} ${chosen.length} ${chosen.length === 1 ? 'platform' : 'platforms'}`;
+  // The button only works when there are no problems.
+  $('#nSend').disabled = problems.length > 0;
+}
+
+// Choosing a photo or video: show a preview and upload it straight away.
+$('#nFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  const box = $('#nPreview'), msg = $('#nMsg');
+  // Forget any previous upload and free its preview.
+  nMedia = null; if (nPreviewUrl) URL.revokeObjectURL(nPreviewUrl); nPreviewUrl = '';
+  msg.textContent = ''; box.replaceChildren(); box.classList.add('hidden');
+  // Nothing chosen (cancelled): just re-check.
+  if (!file) { checkComposer(); return; }
+  // Show a preview from the file on this device (nothing is loaded back from the server).
+  nPreviewUrl = URL.createObjectURL(file);
+  const media = file.type.startsWith('video/') ? Object.assign(document.createElement('video'), { controls: true, muted: true }) : document.createElement('img');
+  media.src = nPreviewUrl; media.alt = 'Preview of your upload';
+  const note = el('div', `Uploading ${file.name}…`, 'muted');
+  box.append(media, note); box.classList.remove('hidden');
+  try {
+    // Send the file itself (not JSON) to the server, which checks its real type and size.
+    const res = await fetch(`/api/admin/businesses/${bizId}/social/media`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name).slice(0, 200) }, body: file });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || (res.status === 413 ? 'That file is too big.' : `Upload failed (${res.status}).`));
+    // Remember the upload and say it's ready.
+    nMedia = data;
+    note.textContent = `${data.kind === 'video' ? 'Video' : 'Photo'} ready (${(data.size / 1024 / 1024).toFixed(1)} MB).`;
+  } catch (err) {
+    // Refused: say why and clear the picker so they can choose another file.
+    note.textContent = ''; msg.className = 'msg err'; msg.textContent = err.message; e.target.value = '';
+    box.classList.add('hidden');
+  }
+  checkComposer();
+});
+
+// Re-check the rules as the caption changes, and show/hide the time picker.
+$('#nCaption').addEventListener('input', checkComposer);
+document.querySelectorAll('input[name="nWhen"]').forEach((r) => r.addEventListener('change', () => {
+  const later = document.querySelector('input[name="nWhen"]:checked').value === 'later';
+  $('#nAt').classList.toggle('hidden', !later);
+  // Suggest one hour from now when switching to Schedule (in this device's local time).
+  if (later && !$('#nAt').value) { const d = new Date(Date.now() + 3600_000 - new Date().getTimezoneOffset() * 60_000); $('#nAt').value = d.toISOString().slice(0, 16); }
+  checkComposer();
+}));
+
+// "Write with AI": a caption from the owner's idea and the business profile.
+$('#nAi').addEventListener('click', async () => {
+  const btn = $('#nAi'); btn.disabled = true; btn.textContent = 'Writing…';
+  try {
+    const r = await api(`/businesses/${bizId}/social/caption`, { method: 'POST', body: JSON.stringify({ idea: $('#nIdea').value }) });
+    // Caption, a blank line, then hashtags.
+    $('#nCaption').value = `${r.caption}\n\n${r.hashtags.join(' ')}`.trim();
+    checkComposer();
+  } catch (err) { $('#nMsg').className = 'msg err'; $('#nMsg').textContent = err.message; }
+  finally { btn.disabled = false; btn.textContent = 'Write with AI'; }
+});
+
+// "Send" / "Schedule": create the post on the server.
+$('#nSend').addEventListener('click', async () => {
+  const btn = $('#nSend'), msg = $('#nMsg');
+  const later = document.querySelector('input[name="nWhen"]:checked').value === 'later';
+  btn.disabled = true; msg.textContent = ''; $('#nBusy').textContent = later ? 'Scheduling…' : 'Sending…';
+  try {
+    const body = { caption: $('#nCaption').value, mediaId: nMedia?.id || null, platforms: tickedPlatforms(), scheduledAt: later ? new Date($('#nAt').value).toISOString() : null };
+    const r = await api(`/businesses/${bizId}/social/publish`, { method: 'POST', body: JSON.stringify(body) });
+    // Say what happened in plain words.
+    const names = r.platforms.map((k) => STATUS.socialPlatforms[k].label).join(', ');
+    msg.className = 'msg ok';
+    msg.textContent = r.status === 'scheduled' ? `Scheduled for ${fmt(r.scheduledAt)} to ${names}.` : `Done. Test mode: sent to ${names} (nothing was really posted).`;
+    // Clear the form for the next post.
+    $('#nCaption').value = ''; $('#nIdea').value = ''; $('#nFile').value = '';
+    nMedia = null; if (nPreviewUrl) URL.revokeObjectURL(nPreviewUrl); nPreviewUrl = '';
+    $('#nPreview').replaceChildren(); $('#nPreview').classList.add('hidden');
+    await loadPublish();
+  } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
+  finally { $('#nBusy').textContent = ''; checkComposer(); }
+});
+
+// Plain labels and chip colours for post and platform statuses.
+const PUB_LABELS = { scheduled: ['Scheduled', 'review'], sending: ['Sending…', 'sending'], done: ['Sent', 'done'], partly: ['Partly sent', 'failed'], failed: ['Failed', 'failed'], cancelled: ['Cancelled', 'skipped'] };
+const RESULT_LABELS = { test: ['test, not posted', 'approved'], posted: ['posted', 'done'], failed: ['failed', 'failed'] };
+
+// Load and show the sent and scheduled posts.
+async function loadPublish() {
+  drawPlatforms(); checkComposer();
+  const list = await api(`/businesses/${bizId}/social/publish`);
+  const box = $('#pubList');
+  if (!list.length) { box.replaceChildren(el('div', 'Nothing sent yet. Your posts will show here.', 'empty')); return; }
+  box.replaceChildren(...list.map((r) => {
+    const row = el('div', null, 'pub');
+    // Status and when.
+    const [label, cls] = PUB_LABELS[r.status] || [r.status, ''];
+    const top = el('div', null, 'chips');
+    top.append(el('span', label, `chip ${cls}`), el('span', r.status === 'scheduled' ? `for ${fmt(r.scheduledAt)}` : fmt(r.sentAt || r.createdAt), 'muted'));
+    if (r.media) top.append(el('span', `${r.media.kind === 'video' ? '🎬' : '🖼️'} ${r.media.name}`, 'muted'));
+    // The caption (shown as plain text, never as HTML).
+    const cap = el('div', r.caption.length > 220 ? `${r.caption.slice(0, 220)}…` : r.caption, 'cap');
+    // One chip per platform with its result.
+    const plats = el('div', null, 'chips');
+    for (const k of r.platforms) {
+      const res = r.results[k];
+      const [rl, rc] = res ? RESULT_LABELS[res.status] || [res.status, ''] : ['waiting', 'review'];
+      plats.append(el('span', `${STATUS?.socialPlatforms?.[k]?.label || k}: ${rl}`, `chip ${rc}`));
+    }
+    row.append(top, cap, plats);
+    // Scheduled posts can be cancelled.
+    if (r.status === 'scheduled') {
+      const cancel = el('button', 'Cancel', 'btn secondary small');
+      cancel.style.marginTop = '8px';
+      cancel.addEventListener('click', async () => {
+        if (!confirm('Cancel this scheduled post?')) return;
+        try { await api(`/social/publish/${r.id}/cancel`, { method: 'POST', body: '{}' }); await loadPublish(); } catch (err) { alert(err.message); }
+      });
+      row.append(cancel);
+    }
+    return row;
+  }));
+}
+
+// While the Social tab is open, refresh the list every 30 seconds so scheduled posts flip to "Sent".
+setInterval(() => { if (bizId && !document.querySelector('[data-panel="social"]').classList.contains('hidden') && !document.hidden) loadPublish().catch(() => {}); }, 30_000);
 
 // Start the chat preview animation.
 playChat();
