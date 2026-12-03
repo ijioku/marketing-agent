@@ -407,15 +407,19 @@
 
     /* Social post cards: one column on phones, two on wide screens. */
     .posts { display: grid; gap: 12px; }
+    /* On wide screens, show the post cards in two columns. */
     @media (min-width: 1000px) { .posts { grid-template-columns: 1fr 1fr; } }
     /* One social post card (same look as an email card), sliding in gently when drawn. */
     .post { background: color-mix(in srgb, var(--raised) 84%, transparent); border: 1px solid var(--hair); border-radius: 22px; padding: 20px; transition: opacity .2s, border-color .2s; animation: postIn .35s ease both; }
     /* Each card starts a little later than the one before, so the week "deals out" like cards. */
     .post:nth-child(2) { animation-delay: .04s; } .post:nth-child(3) { animation-delay: .08s; } .post:nth-child(4) { animation-delay: .12s; }
+    /* Cards 5 to 7 start a little later still. */
     .post:nth-child(5) { animation-delay: .16s; } .post:nth-child(6) { animation-delay: .2s; } .post:nth-child(7) { animation-delay: .24s; }
+    /* The slide-in movement: from slightly lower and see-through to normal. */
     @keyframes postIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     /* Approved posts get a purple border; skipped ones fade. */
     .post.approved { border-color: color-mix(in srgb, var(--dusk) 45%, var(--hair)); }
+    /* Skipped posts are faded. */
     .post.skipped { opacity: .6; }
     /* The day, date and chips line at the top of a card. */
     .post .head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
@@ -423,6 +427,7 @@
     .post textarea { min-height: 150px; }
     /* Time and hashtags side by side (stacked on phones). */
     .post .meta { display: grid; grid-template-columns: 120px 1fr; gap: 8px; margin-top: 8px; }
+    /* On phones, put time and hashtags one under the other. */
     @media (max-width: 520px) { .post .meta { grid-template-columns: 1fr; } }
     /* Small labels above fields inside a card. */
     .post label { font-size: 13px; margin: 8px 0 4px; }
@@ -435,27 +440,41 @@
 
     /* New post: preview of the chosen photo/video. */
     .preview { margin-top: 10px; }
+    /* The preview photo or video: fits the screen, rounded corners. */
     .preview img, .preview video { display: block; max-width: 100%; max-height: 260px; border-radius: 16px; border: 1px solid var(--hair); }
+    /* The small "Photo ready" note under the preview. */
     .preview .muted { font-size: 13px; margin-top: 4px; }
     /* Platform and "when" groups. */
     fieldset { border: 0; padding: 0; margin: 16px 0 0; min-width: 0; }
+    /* The group titles "Send to" and "When". */
     legend { font-weight: 500; font-size: 14px; margin-bottom: 8px; padding: 0; }
     /* Each platform is a tappable pill with its note underneath. */
     #nPlatforms { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+    /* One platform pill: rounded box with the checkbox and text side by side. */
     .plat { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--hair-strong); border-radius: 16px; cursor: pointer; margin: 0; font-weight: 500; transition: border-color .15s, background .15s, transform .15s; }
+    /* It lifts slightly when the mouse is over it. */
     .plat:hover { transform: translateY(-1px); }
+    /* A ticked platform gets a purple border and light purple background. */
     .plat:has(input:checked) { border-color: var(--dusk); background: color-mix(in srgb, var(--dusk) 10%, transparent); }
+    /* Checkboxes and radio buttons keep their normal size, in the brand purple. */
     .plat input, label.inline input { width: auto; margin-top: 3px; accent-color: var(--dusk); }
+    /* The platform's small note line. */
     .plat small { display: block; font-weight: 400; color: var(--slate); font-size: 12px; margin-top: 2px; }
+    /* The "Send now" / "Schedule" choices sit side by side. */
     label.inline { display: inline-flex; gap: 8px; align-items: center; margin: 0 16px 8px 0; font-weight: 400; }
+    /* The date and time box is not too wide. */
     #nAt { max-width: 260px; display: block; }
     /* Platform rule problems. */
     .problems { margin: 12px 0 0; padding-left: 20px; color: var(--bad); font-size: 14px; }
+    /* Hide the problems list when there are none. */
     .problems:empty { display: none; }
     /* One sent/scheduled post row. */
     .pub { padding: 14px 0; border-top: 1px solid var(--hair); }
+    /* No line above the first post. */
     .pub:first-child { border-top: 0; }
+    /* The caption keeps its line breaks and long links wrap. */
     .pub .cap { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    /* No lifting movement for people who prefer less motion. */
     @media (prefers-reduced-motion: reduce) { .plat, .plat:hover { transition: none; transform: none; } }
 
     /* The owner logins list. */
@@ -683,6 +702,7 @@
       <nav id="tabs" aria-label="Sections">
         <button data-tab="leads" class="active">Inquiries<span class="count hidden" id="leadsCount"></span></button>
         <button data-tab="campaigns">Email campaigns<span class="count hidden" id="reviewCount"></span></button>
+        <!-- The Social posts tab button, with a count of posts waiting for review. -->
         <button data-tab="social">Social posts<span class="count hidden" id="socialCount"></span></button>
         <button data-tab="chats">Conversations</button>
         <button data-tab="contacts">Contacts</button>
@@ -793,57 +813,87 @@
         <div class="banner-note test">Test mode: nothing is posted to any platform yet. You can try everything; real posting starts once your Facebook and Instagram are connected.</div>
         <!-- NEW POST: one photo or video, one caption, sent to every platform the owner ticks. -->
         <div class="card" id="composer">
+          <!-- Box title. -->
           <h2>New post</h2>
+          <!-- One-line explanation. -->
           <p class="muted">Post once, send everywhere you tick.</p>
           <!-- Photo or video picker, with a preview once chosen. -->
           <label for="nFile">Photo or video <small>(JPG, PNG, WebP up to 8 MB; MP4 or MOV up to 50 MB)</small></label>
+          <!-- The file picker: only photo and video types we accept. -->
           <input type="file" id="nFile" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" />
+          <!-- The preview appears here after a file is chosen. -->
           <div id="nPreview" class="preview hidden"></div>
           <!-- The caption, with an AI helper. -->
           <label for="nCaption">Caption</label>
+          <!-- The caption box (max 5,000 characters). -->
           <textarea id="nCaption" maxlength="5000" placeholder="What do you want to tell your followers?"></textarea>
+          <!-- A row with the AI idea box and its button. -->
           <div class="row" style="margin-top:8px">
+            <!-- What the photo or video shows, used by the AI. -->
             <input id="nIdea" maxlength="500" placeholder="What's in the photo/video? e.g. our new jollof platter" style="flex:1 1 220px" />
+            <!-- Asks the AI to write the caption. -->
             <button class="btn secondary small" id="nAi" type="button">Write with AI</button>
           </div>
           <!-- Platform checkboxes are drawn here from the server's platform list. -->
           <fieldset class="platforms"><legend>Send to</legend><div id="nPlatforms"></div></fieldset>
           <!-- Send now, or pick a time. -->
           <fieldset class="when"><legend>When</legend>
+            <!-- Choice: send straight away (picked by default). -->
             <label class="inline"><input type="radio" name="nWhen" value="now" checked /> Send now</label>
+            <!-- Choice: pick a date and time. -->
             <label class="inline"><input type="radio" name="nWhen" value="later" /> Schedule</label>
+            <!-- The date and time picker, shown only when Schedule is picked. -->
             <input type="datetime-local" id="nAt" class="hidden" aria-label="Date and time to post" />
           </fieldset>
           <!-- Platform rule problems, shown live. -->
           <ul id="nProblems" class="problems"></ul>
+          <!-- The Send button and a "Sending…" note. -->
           <div class="row"><button class="btn" id="nSend" type="button">Send</button><span id="nBusy" class="muted"></span></div>
+          <!-- Success or error message after sending. -->
           <div id="nMsg" class="msg"></div>
         </div>
         <!-- Posts already sent or waiting for their time. -->
         <div class="card"><h2>Sent &amp; scheduled</h2><div id="pubList"></div></div>
         <!-- The plan list and the "Plan my week" form. -->
         <div id="planList">
+          <!-- The "Plan next week" box. -->
           <div class="card">
+            <!-- Box title. -->
             <h2>Plan next week's posts</h2>
+            <!-- What the planner does. -->
             <p class="muted">The AI writes 7 posts (Monday to Sunday) from your Business setup: caption, hashtags, best time and which of your own photos to use. Prices only come from your profile.</p>
+            <!-- Label for the focus box. -->
             <label for="pFocus">Focus for the week <small>(optional)</small></label>
+            <!-- Optional focus for the week. -->
             <input id="pFocus" maxlength="300" placeholder="e.g. Push our Christmas package" />
+            <!-- The Plan my week button and a "Writing…" note. -->
             <div class="row"><button class="btn" id="pCreate">Plan my week</button><span id="pBusy" class="muted"></span></div>
+            <!-- Error message if planning fails. -->
             <div id="pMsg" class="msg err"></div>
           </div>
+          <!-- The list of week plans already made. -->
           <div class="card"><h2>Your week plans</h2><div id="plans"></div></div>
         </div>
         <!-- One plan opened: its 7 posts to read, edit, approve or skip. -->
         <div id="planDetail" class="hidden">
+          <!-- Button to go back to the list of plans. -->
           <div class="row" style="margin-top:0;margin-bottom:14px"><button class="btn secondary small" id="pBack">All week plans</button></div>
+          <!-- The box at the top of an opened plan. -->
           <div class="card lift">
+            <!-- The plan's title, e.g. Week of Monday 7 Dec. -->
             <h2 id="pTitle"></h2>
+            <!-- The focus and whether AI wrote it. -->
             <div id="pFocusLine" class="muted"></div>
+            <!-- Counts: to review, approved, skipped. -->
             <div id="pCounts" class="chips" style="margin-top:8px"></div>
+            <!-- A row of buttons: -->
             <div class="row">
+              <!-- Approve every post still waiting. -->
               <button class="btn" id="pApproveAll">Approve all remaining</button>
+              <!-- Delete the whole plan. -->
               <button class="btn secondary" id="pDelete">Delete this plan</button>
             </div>
+            <!-- Message area under the buttons. -->
             <div id="pDetailMsg" class="msg"></div>
           </div>
           <!-- Each post card is added here. -->

@@ -27,6 +27,7 @@ import { socialInfo, verifyChallenge, isValidSignature, extractMessages, isDupli
 import { createWeekPlan, listWeekPlans, getWeekPlan, getPost, updatePost, approveAllPosts, deleteWeekPlan } from './lib/planner.js';
 // Orikella Social "New post": upload photos/videos, send one post to many platforms, schedule it.
 import { saveMedia, MAX_VIDEO_BYTES } from './lib/media.js';
+// Send, list, look up and cancel posts; the scheduler; and the platform list.
 import { createPublish, listPublish, getPublish, cancelPublish, runDuePosts, platformInfo } from './lib/publisher.js';
 // Security helpers: password checks, login lockout, sessions (cookies), rate limits and safety headers.
 import {
@@ -839,6 +840,7 @@ admin.use((req, res, next) => {
     // Refuse changes that aren't JSON (except DELETE, which has no body).
     // (Photo and video uploads for social posts are the one exception: they send the file itself.)
     const isUpload = req.path.endsWith('/social/media') && req.is(['image/*', 'video/*']);
+    // Refuse anything else that isn't JSON (DELETE has no body, so it's allowed).
     if (req.method !== 'DELETE' && !req.is('application/json') && !isUpload) return res.status(415).json({ error: 'Expected JSON.' });
   }
   // All checks passed: run the route.
@@ -1242,9 +1244,11 @@ const ownPublish = (req, res, next) => (canSee(req, getPublish(req.params.pubId)
 
 // Upload one photo or video. The browser sends the file itself (not JSON); its real type is checked from its bytes.
 admin.post(
+  // The address: one business's uploads.
   '/businesses/:id/social/media',
   // Read the raw file, only for photo/video types, up to the video size limit (plus a little room).
   express.raw({ type: ['image/*', 'video/*'], limit: MAX_VIDEO_BYTES + 1024 }),
+  // The code that handles the upload:
   (req, res) => {
     // Too many uploads this hour: answer 429.
     if (!uploadLimit(req.params.id).allowed) return res.status(429).json({ error: 'Too many uploads this hour. Please try again later.' });

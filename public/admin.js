@@ -1344,15 +1344,19 @@ const dayLabel = (date) => new Date(`${date}T12:00:00`).toLocaleDateString([], {
 async function loadPlans() {
   // Ask the server.
   PLANS = await api(`/businesses/${bizId}/social/plans`);
+  // The box where the plan list goes.
   const box = $('#plans');
   // None yet: a friendly empty message.
   if (!PLANS.length) { box.replaceChildren(el('div', 'No week plans yet. Click "Plan my week" above.', 'empty')); return; }
   // One clickable row per plan (same look as the campaign list):
   box.replaceChildren(...PLANS.map((p) => {
+    // A row for this plan.
     const row = el('div', null, 'camp');
     // reachable with the keyboard and announced as a button,
     row.tabIndex = 0;
+    // Screen readers announce it as a button.
     row.setAttribute('role', 'button');
+    // The left side holds the title and details.
     const left = el('div');
     // "Week of Monday 8 Dec" plus the focus (if any) and when it was made,
     left.append(el('b', `Week of ${dayLabel(p.weekStart)}`), el('div', `${p.focus ? `Focus: ${p.focus}. ` : ''}Planned ${fmt(p.createdAt)}`, 'muted'));
@@ -1360,7 +1364,9 @@ async function loadPlans() {
     row.append(left, countChips(p.counts));
     // clicking, Enter or Space opens it.
     row.addEventListener('click', () => openPlan(p.id));
+    // Enter or Space also opens it (keyboard users).
     row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPlan(p.id); } });
+    // Hand back the finished row.
     return row;
   }));
 }
@@ -1378,6 +1384,7 @@ $('#pBack').addEventListener('click', async () => { closePlan(); await loadPlans
 
 // "Plan my week": ask the AI for 7 posts, then open the new plan.
 $('#pCreate').addEventListener('click', async () => {
+  // The button, the error area and the "Writing…" note.
   const btn = $('#pCreate'), msg = $('#pMsg'), busy = $('#pBusy');
   // Lock the button and say what's happening (the AI can take up to a minute).
   btn.disabled = true; msg.textContent = ''; busy.textContent = 'Writing your week… this can take up to a minute.';
@@ -1386,7 +1393,9 @@ $('#pCreate').addEventListener('click', async () => {
     const plan = await api(`/businesses/${bizId}/social/plans`, { method: 'POST', body: JSON.stringify({ focus: $('#pFocus').value }) });
     // Clear the focus box, refresh the list and badges, and open the new plan.
     $('#pFocus').value = '';
+    // Reload the plan list and the tab badge.
     await loadPlans(); paintToday();
+    // Open the new plan straight away.
     openPlan(plan.id);
   // Problem: show it.
   } catch (err) { msg.textContent = err.message; }
@@ -1398,7 +1407,9 @@ $('#pCreate').addEventListener('click', async () => {
 async function openPlan(id) {
   // Remember it, swap the views, clear old messages.
   openPlanId = id;
+  // Hide the list and show the opened plan.
   $('#planList').classList.add('hidden'); $('#planDetail').classList.remove('hidden');
+  // Clear any old message.
   $('#pDetailMsg').textContent = '';
   // Show its posts.
   await renderPlan();
@@ -1412,7 +1423,9 @@ async function renderPlan() {
   const plan = await api(`/social/plans/${openPlanId}`);
   // Title, focus line and counts.
   $('#pTitle').textContent = `Week of ${dayLabel(plan.weekStart)}`;
+  // Show the focus (if any) and whether the AI or the offline writer made it.
   $('#pFocusLine').textContent = `${plan.focus ? `Focus: ${plan.focus}. ` : ''}${plan.mode === 'ai' ? 'Written by AI' : 'Written from your profile (AI is off)'}.`;
+  // Show the counts: to review, approved, skipped.
   $('#pCounts').replaceChildren(countChips(plan.counts));
   // "Approve all" only when posts are waiting.
   $('#pApproveAll').disabled = !plan.counts.review;
@@ -1426,6 +1439,7 @@ function postCard(post) {
   const card = el('div', null, `post ${post.status}`);
   // Header: day and date, theme and status chips.
   const head = el('div', null, 'head');
+  // Add the day and date, the theme and the status to the header.
   head.append(el('b', dayLabel(post.date)), el('span', post.theme, 'chip'), el('span', post.status === 'review' ? 'to review' : post.status, `chip ${post.status}`));
   // A unique prefix so each label points at its own field.
   const uid = `p${post.id.slice(0, 8)}`;
@@ -1435,14 +1449,21 @@ function postCard(post) {
   const caption = document.createElement('textarea'); caption.id = `${uid}c`; caption.value = post.caption; caption.maxLength = 2200;
   // A live character count (Instagram allows 2,200).
   const chars = el('div', '', 'chars');
+  // Helper: show how many characters the caption has.
   const count = () => { chars.textContent = `${caption.value.length} / 2200`; };
+  // Update the count as the owner types, and once now.
   caption.addEventListener('input', count); count();
   // Time and hashtags.
   const time = document.createElement('input'); time.type = 'time'; time.id = `${uid}t`; time.value = post.time;
+  // The hashtags box, filled with the post's hashtags.
   const tags = document.createElement('input'); tags.id = `${uid}h`; tags.value = post.hashtags.join(' ');
+  // A row holding time and hashtags.
   const meta = el('div', null, 'meta');
+  // The time field with its label.
   const tWrap = el('div'); tWrap.append(label('Time', time.id), time);
+  // The hashtags field with its label.
   const hWrap = el('div'); hWrap.append(label('Hashtags', tags.id), tags);
+  // Put both into the row.
   meta.append(tWrap, hWrap);
   // Which real photo to use.
   const photo = document.createElement('input'); photo.id = `${uid}p`; photo.value = post.photoIdea; photo.maxLength = 300;
@@ -1450,54 +1471,73 @@ function postCard(post) {
   const actions = el('div', null, 'row');
   // Helper: a button that saves the edits, optionally with a new status, then redraws.
   const act = (text, status, cls = 'btn secondary') => {
+    // Make the button.
     const b = el('button', text, cls);
+    // When it's clicked:
     b.addEventListener('click', async () => {
+      // lock it so it can't be clicked twice,
       b.disabled = true;
       try {
+        // save the caption, hashtags, time, photo idea and new status on the server,
         await api(`/social/posts/${post.id}`, { method: 'PATCH', body: JSON.stringify({ caption: caption.value, hashtags: tags.value, time: time.value, photoIdea: photo.value, status }) });
         // Redraw the plan and update the tab badge.
         await renderPlan(); await loadPlans(); paintToday();
       // Problem: show it on the card.
       } catch (err) { b.disabled = false; alert(err.message); }
     });
+    // Hand back the button.
     return b;
   };
   // Approve (unless already approved), Skip (unless skipped), and Save edits.
   if (post.status !== 'approved') actions.append(act('Approve', 'approved', 'btn'));
+  // Skip (unless already skipped).
   if (post.status !== 'skipped') actions.append(act('Skip', 'skipped'));
+  // Save edits without changing the status.
   actions.append(act('Save edits', undefined));
   // "Use in New post": copy the caption and hashtags into the New post screen at the top.
   const use = el('button', 'Use in New post', 'btn secondary');
+  // When clicked:
   use.addEventListener('click', () => {
     // Caption, a blank line, then the hashtags.
     $('#nCaption').value = `${caption.value.trim()}\n\n${tags.value.trim()}`.trim();
     // Use the photo idea as the AI idea too, then re-check the platform rules.
     $('#nIdea').value = photo.value;
+    // Re-check the platform rules for the new caption.
     checkComposer();
     // Go back to the list view and scroll up to the New post screen.
     closePlan();
+    // Scroll up to the New post box (instantly for people who prefer less motion).
     $('#composer').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    // Put the cursor in the caption box.
     $('#nCaption').focus({ preventScroll: true });
   });
+  // Add the button to the row.
   actions.append(use);
   // Put the card together.
   card.append(head, label('Caption', caption.id), caption, chars, meta, label('Photo to use', photo.id), photo);
   // Price warning, if the caption mentions a price not in the profile.
   if (post.warning) card.append(el('div', `⚠️ ${post.warning}`, 'warn'));
+  // Add the buttons at the bottom.
   card.append(actions);
+  // Hand back the finished card.
   return card;
 }
 
 // "Approve all remaining": approve, then redraw.
 $('#pApproveAll').addEventListener('click', async () => {
+  // Tell the server to approve every waiting post.
   await api(`/social/plans/${openPlanId}/approve-all`, { method: 'POST' });
+  // Redraw the plan, the plan list and the tab badge.
   await renderPlan(); await loadPlans(); paintToday();
 });
 
 // "Delete this plan": confirm, delete, back to the list.
 $('#pDelete').addEventListener('click', async () => {
+  // Ask first; stop if the owner says no.
   if (!confirm('Delete this week plan and all 7 posts?')) return;
+  // Delete it on the server.
   await api(`/social/plans/${openPlanId}`, { method: 'DELETE' });
+  // Go back to the list and refresh it and the badge.
   closePlan(); await loadPlans(); paintToday();
 });
 
@@ -1513,16 +1553,21 @@ function drawPlatforms() {
   const plats = STATUS?.socialPlatforms || {};
   // Already drawn: keep the owner's ticks.
   if ($('#nPlatforms').children.length) return;
+  // Make one pill per platform:
   $('#nPlatforms').replaceChildren(...Object.entries(plats).map(([key, p]) => {
     // The pill is a label, so tapping anywhere on it ticks the box.
     const lab = el('label', null, 'plat');
+    // its checkbox (Facebook and Instagram ticked at the start),
     const box = document.createElement('input'); box.type = 'checkbox'; box.value = key; box.checked = key === 'facebook' || key === 'instagram';
     // Re-check the rules whenever a box changes.
     box.addEventListener('change', checkComposer);
     // Name, "(test mode)" if not live, and the platform's note.
     const text = el('span', `${p.label}${p.live ? '' : ' (test mode)'}`);
+    // Add the platform's note underneath, if it has one.
     if (p.note) text.append(el('small', p.note));
+    // Put the checkbox and text in the pill.
     lab.append(box, text);
+    // Hand back the pill.
     return lab;
   }));
 }
@@ -1532,28 +1577,40 @@ const tickedPlatforms = () => [...document.querySelectorAll('#nPlatforms input:c
 
 // Check the post against each ticked platform's rules and list the problems (same rules as the server).
 function checkComposer() {
+  // Each platform's rules from the server.
   const plats = STATUS?.socialPlatforms || {};
+  // The caption without spaces at the ends.
   const caption = $('#nCaption').value.trim();
+  // Which platforms are ticked.
   const chosen = tickedPlatforms();
+  // Problems found so far.
   const problems = [];
   // Rules for each ticked platform.
   for (const key of chosen) {
+    // This platform's rules.
     const p = plats[key];
     // Instagram, TikTok and YouTube need media; TikTok and YouTube need a video.
     const needsMedia = key !== 'facebook';
+    // TikTok and YouTube only take videos.
     const videoOnly = key === 'tiktok' || key === 'youtube';
+    // Media needed but none attached.
     if (needsMedia && !nMedia) problems.push(`${p.label} needs a ${videoOnly ? 'video' : 'photo or video'}.`);
+    // Video needed but a photo attached.
     else if (videoOnly && nMedia && nMedia.kind !== 'video') problems.push(`${p.label} only accepts videos, not photos.`);
+    // Caption longer than this platform allows.
     if (caption.length > p.maxCaption) problems.push(`The caption is too long for ${p.label} (max ${p.maxCaption}).`);
   }
   // YouTube's title is the first line.
   if (chosen.includes('youtube') && caption.split('\n')[0].length > 100) problems.push('For YouTube, keep the first line (the title) under 100 characters.');
   // Nothing ticked, or nothing to post.
   if (!chosen.length) problems.push('Tick at least one platform.');
+  // Nothing to post at all.
   if (!caption && !nMedia) problems.push('Write a caption or add a photo or video.');
   // Show the problems and set the button text, e.g. "Send to 2 platforms".
   $('#nProblems').replaceChildren(...problems.map((t) => el('li', t)));
+  // Is Schedule picked?
   const later = document.querySelector('input[name="nWhen"]:checked').value === 'later';
+  // Button text, e.g. "Send to 2 platforms" or "Schedule for 1 platform".
   $('#nSend').textContent = `${later ? 'Schedule for' : 'Send to'} ${chosen.length} ${chosen.length === 1 ? 'platform' : 'platforms'}`;
   // The button only works when there are no problems.
   $('#nSend').disabled = problems.length > 0;
@@ -1561,115 +1618,170 @@ function checkComposer() {
 
 // Choosing a photo or video: show a preview and upload it straight away.
 $('#nFile').addEventListener('change', async (e) => {
+  // The file the owner picked.
   const file = e.target.files[0];
+  // The preview area and the message area.
   const box = $('#nPreview'), msg = $('#nMsg');
   // Forget any previous upload and free its preview.
   nMedia = null; if (nPreviewUrl) URL.revokeObjectURL(nPreviewUrl); nPreviewUrl = '';
+  // Clear old messages and the old preview.
   msg.textContent = ''; box.replaceChildren(); box.classList.add('hidden');
   // Nothing chosen (cancelled): just re-check.
   if (!file) { checkComposer(); return; }
   // Show a preview from the file on this device (nothing is loaded back from the server).
   nPreviewUrl = URL.createObjectURL(file);
+  // A video player for videos, an image for photos.
   const media = file.type.startsWith('video/') ? Object.assign(document.createElement('video'), { controls: true, muted: true }) : document.createElement('img');
+  // Point it at the file on this device and describe it for screen readers.
   media.src = nPreviewUrl; media.alt = 'Preview of your upload';
+  // A note under the preview saying it's uploading.
   const note = el('div', `Uploading ${file.name}…`, 'muted');
+  // Show the preview and the note.
   box.append(media, note); box.classList.remove('hidden');
   try {
     // Send the file itself (not JSON) to the server, which checks its real type and size.
     const res = await fetch(`/api/admin/businesses/${bizId}/social/media`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name).slice(0, 200) }, body: file });
+    // Read the server's answer (empty if it isn't JSON).
     const data = await res.json().catch(() => ({}));
+    // Refused: stop with the server's reason (or "too big").
     if (!res.ok) throw new Error(data.error || (res.status === 413 ? 'That file is too big.' : `Upload failed (${res.status}).`));
     // Remember the upload and say it's ready.
     nMedia = data;
+    // Say it's ready, with its size in MB.
     note.textContent = `${data.kind === 'video' ? 'Video' : 'Photo'} ready (${(data.size / 1024 / 1024).toFixed(1)} MB).`;
   } catch (err) {
     // Refused: say why and clear the picker so they can choose another file.
     note.textContent = ''; msg.className = 'msg err'; msg.textContent = err.message; e.target.value = '';
+    // Hide the broken preview.
     box.classList.add('hidden');
   }
+  // Re-check the platform rules now the media changed.
   checkComposer();
 });
 
 // Re-check the rules as the caption changes, and show/hide the time picker.
 $('#nCaption').addEventListener('input', checkComposer);
+// When Send now / Schedule changes:
 document.querySelectorAll('input[name="nWhen"]').forEach((r) => r.addEventListener('change', () => {
+  // is Schedule picked?
   const later = document.querySelector('input[name="nWhen"]:checked').value === 'later';
+  // Show the date and time picker only for Schedule.
   $('#nAt').classList.toggle('hidden', !later);
   // Suggest one hour from now when switching to Schedule (in this device's local time).
   if (later && !$('#nAt').value) { const d = new Date(Date.now() + 3600_000 - new Date().getTimezoneOffset() * 60_000); $('#nAt').value = d.toISOString().slice(0, 16); }
+  // Update the button text and rules.
   checkComposer();
 }));
 
 // "Write with AI": a caption from the owner's idea and the business profile.
 $('#nAi').addEventListener('click', async () => {
+  // Lock the button and show "Writing…".
   const btn = $('#nAi'); btn.disabled = true; btn.textContent = 'Writing…';
   try {
+    // Ask the server for a caption from the owner's idea.
     const r = await api(`/businesses/${bizId}/social/caption`, { method: 'POST', body: JSON.stringify({ idea: $('#nIdea').value }) });
     // Caption, a blank line, then hashtags.
     $('#nCaption').value = `${r.caption}\n\n${r.hashtags.join(' ')}`.trim();
+    // Re-check the rules for the new caption.
     checkComposer();
+  // Problem: show it.
   } catch (err) { $('#nMsg').className = 'msg err'; $('#nMsg').textContent = err.message; }
+  // Either way, unlock the button.
   finally { btn.disabled = false; btn.textContent = 'Write with AI'; }
 });
 
 // "Send" / "Schedule": create the post on the server.
 $('#nSend').addEventListener('click', async () => {
+  // The Send button and the message area.
   const btn = $('#nSend'), msg = $('#nMsg');
+  // Is Schedule picked?
   const later = document.querySelector('input[name="nWhen"]:checked').value === 'later';
+  // Lock the button and show "Sending…" or "Scheduling…".
   btn.disabled = true; msg.textContent = ''; $('#nBusy').textContent = later ? 'Scheduling…' : 'Sending…';
   try {
+    // What to send: caption, the upload, ticked platforms, and the time (if scheduling).
     const body = { caption: $('#nCaption').value, mediaId: nMedia?.id || null, platforms: tickedPlatforms(), scheduledAt: later ? new Date($('#nAt').value).toISOString() : null };
+    // Send it to the server.
     const r = await api(`/businesses/${bizId}/social/publish`, { method: 'POST', body: JSON.stringify(body) });
     // Say what happened in plain words.
     const names = r.platforms.map((k) => STATUS.socialPlatforms[k].label).join(', ');
+    // Show the message in green.
     msg.className = 'msg ok';
+    // "Scheduled for…" or "Done. Test mode…".
     msg.textContent = r.status === 'scheduled' ? `Scheduled for ${fmt(r.scheduledAt)} to ${names}.` : `Done. Test mode: sent to ${names} (nothing was really posted).`;
     // Clear the form for the next post.
     $('#nCaption').value = ''; $('#nIdea').value = ''; $('#nFile').value = '';
+    // Forget the upload and free its preview.
     nMedia = null; if (nPreviewUrl) URL.revokeObjectURL(nPreviewUrl); nPreviewUrl = '';
+    // Remove the preview.
     $('#nPreview').replaceChildren(); $('#nPreview').classList.add('hidden');
+    // Reload the Sent & scheduled list.
     await loadPublish();
+  // Problem: show it in red.
   } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
+  // Either way, clear the note and re-check the form.
   finally { $('#nBusy').textContent = ''; checkComposer(); }
 });
 
 // Plain labels and chip colours for post and platform statuses.
 const PUB_LABELS = { scheduled: ['Scheduled', 'review'], sending: ['Sending…', 'sending'], done: ['Sent', 'done'], partly: ['Partly sent', 'failed'], failed: ['Failed', 'failed'], cancelled: ['Cancelled', 'skipped'] };
+// Label and chip colour for each platform result.
 const RESULT_LABELS = { test: ['test, not posted', 'approved'], posted: ['posted', 'done'], failed: ['failed', 'failed'] };
 
 // Load and show the sent and scheduled posts.
 async function loadPublish() {
+  // Draw the platform pills (first time) and check the form.
   drawPlatforms(); checkComposer();
+  // Ask the server for this business's posts.
   const list = await api(`/businesses/${bizId}/social/publish`);
+  // The list area.
   const box = $('#pubList');
+  // None yet: a friendly empty message.
   if (!list.length) { box.replaceChildren(el('div', 'Nothing sent yet. Your posts will show here.', 'empty')); return; }
+  // One row per post:
   box.replaceChildren(...list.map((r) => {
+    // the row,
     const row = el('div', null, 'pub');
     // Status and when.
     const [label, cls] = PUB_LABELS[r.status] || [r.status, ''];
+    // a line of chips at the top,
     const top = el('div', null, 'chips');
+    // status, then the scheduled time or when it was sent,
     top.append(el('span', label, `chip ${cls}`), el('span', r.status === 'scheduled' ? `for ${fmt(r.scheduledAt)}` : fmt(r.sentAt || r.createdAt), 'muted'));
+    // and the photo/video name, if any.
     if (r.media) top.append(el('span', `${r.media.kind === 'video' ? '🎬' : '🖼️'} ${r.media.name}`, 'muted'));
     // The caption (shown as plain text, never as HTML).
     const cap = el('div', r.caption.length > 220 ? `${r.caption.slice(0, 220)}…` : r.caption, 'cap');
     // One chip per platform with its result.
     const plats = el('div', null, 'chips');
+    // For each platform it went to:
     for (const k of r.platforms) {
+      // its result (missing while still scheduled),
       const res = r.results[k];
+      // turn it into a label and colour,
       const [rl, rc] = res ? RESULT_LABELS[res.status] || [res.status, ''] : ['waiting', 'review'];
+      // and add a chip like "Facebook: test, not posted".
       plats.append(el('span', `${STATUS?.socialPlatforms?.[k]?.label || k}: ${rl}`, `chip ${rc}`));
     }
+    // Put the row together.
     row.append(top, cap, plats);
     // Scheduled posts can be cancelled.
     if (r.status === 'scheduled') {
+      // A small Cancel button,
       const cancel = el('button', 'Cancel', 'btn secondary small');
+      // with a little space above it.
       cancel.style.marginTop = '8px';
+      // When clicked:
       cancel.addEventListener('click', async () => {
+        // ask first; stop if the owner says no,
         if (!confirm('Cancel this scheduled post?')) return;
+        // cancel it on the server and reload the list (or show the problem).
         try { await api(`/social/publish/${r.id}/cancel`, { method: 'POST', body: '{}' }); await loadPublish(); } catch (err) { alert(err.message); }
       });
+      // Add the button to the row.
       row.append(cancel);
     }
+    // Hand back the finished row.
     return row;
   }));
 }
