@@ -31,6 +31,8 @@ import { saveMedia, MAX_VIDEO_BYTES, storageMode } from './lib/media.js';
 import { createPublish, listPublish, getPublish, cancelPublish, runDuePosts, platformInfo } from './lib/publisher.js';
 // Which business (if any) posts to Facebook and Instagram for real.
 import { liveSummary } from './lib/meta-publish.js';
+// Orikella Social mode (APP_MODE=social): the same app as its own social media product.
+import { SOCIAL_APP, socialHtml, socialManifest, brand } from './lib/social-app.js';
 // Security helpers: password checks, login lockout, sessions (cookies), rate limits and safety headers.
 import {
   safeEqual,
@@ -500,6 +502,8 @@ ${isPreview ? '<a class="btn" href="/admin#leads" style="background:transparent;
 // (WhatsApp and Google ignore relative links), so the server fills in __APP_URL__.
 // Read admin.html once when the server starts and fill in the real site address.
 const adminHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'admin.html'), 'utf8').replaceAll('__APP_URL__', APP_URL);
+// The page actually sent: the Orikella Social version in social mode, otherwise the Marketing Agent one.
+const pageHtml = SOCIAL_APP ? socialHtml(adminHtml) : adminHtml;
 // Old address /admin.html permanently redirects to /admin.
 app.get('/admin.html', (req, res) => res.redirect(301, '/admin'));
 
@@ -520,6 +524,8 @@ ${pages.map(([p, pr, imgs]) => `  <url><loc>${APP_URL}${p}</loc><priority>${pr}<
 </urlset>`);
 });
 // Serve files in /public as they are (images, scripts, styles); no automatic index page.
+// Orikella Social: its own home-screen app name (sent before the static files, so it wins).
+if (SOCIAL_APP) app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').send(JSON.stringify(socialManifest)));
 app.use(express.static(PUBLIC_DIR, { index: false }));
 // A sample customer website with the chat bubble, e.g. /demo/lagoon-breeze-hotel.
 app.get('/demo/:id', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'demo.html')));
@@ -533,7 +539,7 @@ app.get('/demo', (req, res) => {
   res.redirect(`/demo/${first.id}`);
 });
 // The sign-in page and dashboard (the copy read at startup).
-app.get('/admin', (req, res) => res.type('html').send(adminHtml));
+app.get('/admin', (req, res) => res.type('html').send(pageHtml));
 // The home page just sends people to the sign-in page.
 app.get('/', (req, res) => res.redirect('/admin'));
 // Hosting platforms ping this to check the app is alive.
@@ -571,17 +577,20 @@ ${motionBackground(['#6d5efc', '#12b5a5', '#f4b13e', '#ff6b3d'])}</body></html>`
 // The privacy policy page.
 app.get('/privacy', (req, res) =>
   // Fill the layout with the policy text, plus a description and address for Google.
-  res.send(docPage('Privacy policy · Marketing Agent', privacyBody({ supportEmail: SUPPORT_EMAIL }), {
+  res.send(brand(docPage('Privacy policy · Marketing Agent', privacyBody({ supportEmail: SUPPORT_EMAIL }), {
     description: 'What information Marketing Agent holds for businesses and their customers, who handles it, how it is protected and your rights under the Nigeria Data Protection Act.',
     url: `${APP_URL}/privacy`,
-  }))
+  // brand(): says "Orikella Social" instead when running in social mode.
+  })))
 );
 // The terms of service page, built the same way.
 app.get('/terms', (req, res) =>
-  res.send(docPage('Terms of service · Marketing Agent', termsBody({ supportEmail: SUPPORT_EMAIL }), {
+  // Fill the layout with the terms text, plus a description and address for Google.
+  res.send(brand(docPage('Terms of service · Marketing Agent', termsBody({ supportEmail: SUPPORT_EMAIL }), {
     description: 'The rules for businesses using Marketing Agent: accounts, customer data, the AI assistant, payment and ending the service.',
     url: `${APP_URL}/terms`,
-  }))
+  // brand(): says "Orikella Social" instead when running in social mode.
+  })))
 );
 
 // Unsubscribe link in every campaign email. GET shows a confirm button
@@ -1327,7 +1336,7 @@ app.listen(PORT, () => {
   // Read the AI settings for the start-up message.
   const ai = aiInfo();
   // Print the address to open.
-  console.log(`\nMarketing agent running → http://localhost:${PORT}/admin`);
+  console.log(`\n${SOCIAL_APP ? 'Orikella Social' : 'Marketing agent'} running → http://localhost:${PORT}/admin`);
   // Print which storage is in use.
   console.log(`Storage: ${storage === 'database' ? 'Postgres database (DATABASE_URL)' : 'local files'}`);
   // Print whether real AI is on.

@@ -41,6 +41,8 @@ const ago = (iso) => {
 const fmt = (iso) => iso ? new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
 // True if the device asks for less motion.
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// True when this page is Orikella Social (the social-media-only product) instead of the Marketing Agent.
+const SOCIAL_APP = document.documentElement.dataset.app === 'social';
 
 // Call our server's dashboard API and get the JSON answer (throws on errors).
 async function api(path, opts = {}) {
@@ -149,7 +151,17 @@ window.MotionField?.tilt($('.phone'), 5);
 
 // ---------- The live chat on the sign-in screen ----------
 // The scripted conversation: [who, message].
-const CHAT = [
+const CHAT = SOCIAL_APP ? [
+  // Orikella Social: the owner asks the assistant to post a video everywhere.
+  ['guest', '🎬 New jollof video. Post it everywhere at 6pm?'],
+  // The assistant writes a caption.
+  ['bot', 'Caption ready: "Friday jollof hits different 🔥 Order before 8pm." #LagosFood #Jollof'],
+  // The owner approves.
+  ['guest', 'Perfect, send it 👍'],
+  // The assistant schedules it to every platform.
+  ['bot', 'Scheduled for 6:00pm → Instagram, Facebook, TikTok and YouTube Shorts ✅'],
+// Marketing Agent: a hotel guest books a room through the assistant.
+] : [
   ['guest', 'Good evening! Any room free this Friday? 🙏'],
   ['bot', 'Yes! A standard room is ₦65,000 a night, breakfast for two included. Shall I hold one for you?'],
   ['guest', 'Yes please. Chinedu, 0803 000 2233'],
@@ -401,6 +413,8 @@ async function start() {
     // open the tab named in the address (e.g. /admin#leads), letters only.
     const tab = location.hash.slice(1);
     if (tab) document.querySelector(`#tabs button[data-tab="${tab.replace(/[^a-z]/g, '')}"]`)?.click();
+    // Orikella Social with no tab in the address: open the Social posts tab.
+    else if (SOCIAL_APP) document.querySelector('#tabs button[data-tab="social"]')?.click();
   } catch {
     // Not signed in yet: stay on the sign-in screen.
     showLogin($('#loginErr').textContent);
@@ -488,7 +502,7 @@ $('#demoResetBtn').addEventListener('click', async () => {
     // reload everything,
     await refresh();
     // go back to the Inquiries tab,
-    document.querySelector('#tabs button[data-tab="leads"]')?.click();
+    document.querySelector(`#tabs button[data-tab="${SOCIAL_APP ? 'social' : 'leads'}"]`)?.click();
     // scroll to the top,
     window.scrollTo({ top: 0, behavior: 'smooth' });
     // confirm.
@@ -547,6 +561,8 @@ function paintToday() {
   const parts = [];
   if (fresh) parts.push(`${fresh} ${fresh === 1 ? 'person is' : 'people are'} waiting for a reply`);
   if (toReview) parts.push(`${toReview} ${toReview === 1 ? 'email is' : 'emails are'} ready for your review`);
+  // Orikella Social only talks about posts: planned posts still waiting for the owner's review.
+  if (SOCIAL_APP) { parts.length = 0; const posts = PLANS.reduce((n, p) => n + (p.counts.review || 0), 0); if (posts) parts.push(`${posts} planned ${posts === 1 ? 'post is' : 'posts are'} waiting for your review`); }
   // Join them, or say all caught up.
   $('#todayLine').textContent = parts.length ? `${parts.join(' and ')}.` : 'All caught up. Nice work.';
   // Helper: show a number on a tab (hidden when zero).

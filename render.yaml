@@ -74,3 +74,66 @@ services:
       - key: INSTAGRAM_BUSINESS_ID
         # Typed into Render, not stored here.
         sync: false
+
+  # ---------- Orikella Social: the social media manager as its own website ----------
+  # The same code, run with APP_MODE=social: its own name, front page and demo, showing only the social tools.
+  # Give it its OWN free Postgres database (DATABASE_URL), so its customers are kept apart from the Marketing Agent's.
+  - type: web
+    # The service's name (its address becomes orikella-social-xxxx.onrender.com).
+    name: orikella-social
+    # Running on Node.js,
+    runtime: node
+    # on the free plan.
+    plan: free
+    # Install the libraries listed in package.json.
+    buildCommand: npm install
+    # Start the server.
+    startCommand: npm start
+    # Render checks this address to know the app is alive.
+    healthCheckPath: /healthz
+    # Settings passed to the app:
+    envVars:
+      # Social mode: turns this copy into Orikella Social.
+      - key: APP_MODE
+        # Set to "social".
+        value: social
+      # Live-server mode (turns on the strong-password check).
+      - key: NODE_ENV
+        # Set to "production".
+        value: production
+      # Behind Render's proxy: trust it so we see real visitor IP addresses.
+      - key: TRUST_PROXY
+        # Set to 1 (on).
+        value: "1"
+      # Dashboard password.
+      - key: ADMIN_PASSWORD
+        # Typed into Render, not stored here.
+        sync: false
+      # Its own database.
+      - key: DATABASE_URL
+        # Typed into Render, not stored here.
+        sync: false
+      # AI key for captions and week plans.
+      - key: AI_API_KEY
+        # Typed into Render, not stored here.
+        sync: false
+      # This site's own address.
+      - key: PUBLIC_URL
+        # Typed into Render, not stored here.
+        sync: false
+      # Cloudflare account id for uploads.
+      - key: R2_ACCOUNT_ID
+        # Typed into Render, not stored here.
+        sync: false
+      # R2 token's Access Key ID.
+      - key: R2_ACCESS_KEY_ID
+        # Typed into Render, not stored here.
+        sync: false
+      # R2 token's secret.
+      - key: R2_SECRET_ACCESS_KEY
+        # Typed into Render, not stored here.
+        sync: false
+      # R2 bucket name.
+      - key: R2_BUCKET
+        # Typed into Render, not stored here.
+        sync: false

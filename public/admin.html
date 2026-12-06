@@ -183,6 +183,8 @@
     #dots { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
     /* Everything else sits above the dots. */
     .login-top, .login-main, .login-foot { position: relative; z-index: 1; }
+    /* Orikella Social mode: only the Social posts and Business setup tabs are shown. */
+    html[data-app="social"] #tabs button:not([data-tab="social"]):not([data-tab="setup"]) { display: none; }
     /* Top bar: brand on the left, theme switch on the right. */
     .login-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 28px; }
     /* The logo and name. */
