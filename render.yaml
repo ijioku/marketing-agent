@@ -58,3 +58,19 @@ services:
       - key: R2_BUCKET
         # Typed into Render, not stored here.
         sync: false
+      # Real Facebook + Instagram posting: which business posts for real.
+      - key: SOCIAL_LIVE_BUSINESS
+        # Typed into Render, not stored here.
+        sync: false
+      # The Facebook Page's id.
+      - key: FACEBOOK_PAGE_ID
+        # Typed into Render, not stored here.
+        sync: false
+      # The Page access token (secret).
+      - key: FACEBOOK_PAGE_TOKEN
+        # Typed into Render, not stored here.
+        sync: false
+      # The linked Instagram account's id.
+      - key: INSTAGRAM_BUSINESS_ID
+        # Typed into Render, not stored here.
+        sync: false

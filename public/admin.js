@@ -1551,8 +1551,10 @@ let nPreviewUrl = '';
 function drawPlatforms() {
   // The platforms and their rules, from the dashboard status.
   const plats = STATUS?.socialPlatforms || {};
-  // Already drawn: keep the owner's ticks.
-  if ($('#nPlatforms').children.length) return;
+  // Already drawn for this business: keep the owner's ticks.
+  if ($('#nPlatforms').children.length && $('#nPlatforms').dataset.biz === bizId) return;
+  // Remember which business the pills were drawn for (Live differs per business).
+  $('#nPlatforms').dataset.biz = bizId;
   // Make one pill per platform:
   $('#nPlatforms').replaceChildren(...Object.entries(plats).map(([key, p]) => {
     // The pill is a label, so tapping anywhere on it ticks the box.
@@ -1561,8 +1563,8 @@ function drawPlatforms() {
     const box = document.createElement('input'); box.type = 'checkbox'; box.value = key; box.checked = key === 'facebook' || key === 'instagram';
     // Re-check the rules whenever a box changes.
     box.addEventListener('change', checkComposer);
-    // Name, "(test mode)" if not live, and the platform's note.
-    const text = el('span', `${p.label}${p.live ? '' : ' (test mode)'}`);
+    // Name, then "Live" if it really posts for this business, or "(test mode)".
+    const text = el('span', `${p.label}${isLivePlat(key) ? ' · Live' : ' (test mode)'}`);
     // Add the platform's note underneath, if it has one.
     if (p.note) text.append(el('small', p.note));
     // Put the checkbox and text in the pill.
@@ -1571,6 +1573,9 @@ function drawPlatforms() {
     return lab;
   }));
 }
+
+// True if this platform posts for real for the business being viewed.
+const isLivePlat = (key) => STATUS?.socialLive?.businessId === bizId && STATUS.socialLive.platforms.includes(key);
 
 // The platforms currently ticked.
 const tickedPlatforms = () => [...document.querySelectorAll('#nPlatforms input:checked')].map((b) => b.value);
@@ -1707,8 +1712,12 @@ $('#nSend').addEventListener('click', async () => {
     const names = r.platforms.map((k) => STATUS.socialPlatforms[k].label).join(', ');
     // Show the message in green.
     msg.className = 'msg ok';
-    // "Scheduled for…" or "Done. Test mode…".
-    msg.textContent = r.status === 'scheduled' ? `Scheduled for ${fmt(r.scheduledAt)} to ${names}.` : `Done. Test mode: sent to ${names} (nothing was really posted).`;
+    // Each platform's result in a few words, e.g. "Facebook: posted".
+    const outcome = r.platforms.map((k) => `${STATUS.socialPlatforms[k].label}: ${r.results[k]?.status === 'posted' ? 'posted' : r.results[k]?.status === 'failed' ? `failed (${r.results[k].note})` : 'test, not posted'}`).join(' · ');
+    // Some platform failed: show the message in red instead of green.
+    if (r.status === 'failed' || r.status === 'partly') msg.className = 'msg err';
+    // "Scheduled for…" or each platform's result.
+    msg.textContent = r.status === 'scheduled' ? `Scheduled for ${fmt(r.scheduledAt)} to ${names}.` : outcome;
     // Clear the form for the next post.
     $('#nCaption').value = ''; $('#nIdea').value = ''; $('#nFile').value = '';
     // Forget the upload and free its preview.
@@ -1732,6 +1741,12 @@ const RESULT_LABELS = { test: ['test, not posted', 'approved'], posted: ['posted
 async function loadPublish() {
   // Draw the platform pills (first time) and check the form.
   drawPlatforms(); checkComposer();
+  // The platforms that post for real for this business.
+  const live = Object.keys(STATUS?.socialPlatforms || {}).filter(isLivePlat).map((k) => STATUS.socialPlatforms[k].label);
+  // Some are live: say which (the rest stay in test mode).
+  if (live.length) { $('#socialBanner').className = 'banner-note live'; $('#socialBanner').textContent = `Live: posts to ${live.join(' and ')} go out for real. Other platforms are still in test mode.`; }
+  // None live for this business: the test-mode note.
+  else { $('#socialBanner').className = 'banner-note test'; $('#socialBanner').textContent = 'Test mode: nothing is posted to any platform yet. You can try everything; real posting starts once your Facebook and Instagram are connected.'; }
   // Ask the server for this business's posts.
   const list = await api(`/businesses/${bizId}/social/publish`);
   // The list area.
@@ -1760,8 +1775,22 @@ async function loadPublish() {
       const res = r.results[k];
       // turn it into a label and colour,
       const [rl, rc] = res ? RESULT_LABELS[res.status] || [res.status, ''] : ['waiting', 'review'];
-      // and add a chip like "Facebook: test, not posted".
-      plats.append(el('span', `${STATUS?.socialPlatforms?.[k]?.label || k}: ${rl}`, `chip ${rc}`));
+      // the chip text, like "Facebook: posted",
+      const chipText = `${STATUS?.socialPlatforms?.[k]?.label || k}: ${rl}`;
+      // Posted with a link (Meta's own https link): the chip opens the post in a new tab.
+      if (res?.url && /^https:\/\/(www\.)?(facebook|instagram)\.com\//.test(res.url)) {
+        // a link styled as a chip,
+        const a = el('a', `${chipText} ↗`, `chip ${rc}`);
+        // pointing at the post,
+        a.href = res.url;
+        // opening in a new tab without giving that page access to ours.
+        a.target = '_blank'; a.rel = 'noopener noreferrer';
+        // Add the link chip.
+        plats.append(a);
+      // A failure: show the reason when the chip is hovered or long-pressed.
+      } else if (res?.status === 'failed') { const c = el('span', chipText, `chip ${rc}`); c.title = res.note || ''; plats.append(c); }
+      // Otherwise a plain chip like "Facebook: test, not posted".
+      else plats.append(el('span', chipText, `chip ${rc}`));
     }
     // Put the row together.
     row.append(top, cap, plats);
