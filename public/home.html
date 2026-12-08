@@ -1,0 +1,199 @@
+<!doctype html>
+<!-- home.html: the public home page of Marketing Agent. The server sends it at "/" and fills in __APP_URL__. -->
+<!-- Layout: head (search tags, font, styles), top bar, hero with the before/after phone, what it does, how it works, you stay in charge, questions, final call to action, footer. -->
+<html lang="en">
+<head>
+  <!-- Text encoding. -->
+  <meta charset="utf-8" />
+  <!-- Fit the page to phone screens, including around notches. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- The tab title, also the link text Google shows. -->
+  <title>Marketing Agent · AI assistant that answers your customers on WhatsApp, Instagram and your website</title>
+  <!-- What Google shows under the link. -->
+  <meta name="description" content="Marketing Agent answers your customers on WhatsApp, Instagram and your website day and night, saves every inquiry, and writes the follow-up messages that bring them back. Built for Nigerian businesses. Try the live demo free." />
+  <!-- Let Google show big image previews. -->
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <!-- The one official address of this page. -->
+  <link rel="canonical" href="__APP_URL__/" />
+  <!-- Link previews on WhatsApp, Facebook, LinkedIn and X. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Marketing Agent" />
+  <meta property="og:locale" content="en_NG" />
+  <meta property="og:url" content="__APP_URL__/" />
+  <meta property="og:title" content="Marketing Agent: never leave a customer on read" />
+  <meta property="og:description" content="An AI assistant that answers WhatsApp, Instagram and your website day and night. Try the live demo, no sign-up needed." />
+  <meta property="og:image" content="__APP_URL__/og.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Marketing Agent: an AI assistant replying to a hotel guest on WhatsApp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <!-- Structured data: tells Google what this site is. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Marketing Agent",
+    "url": "__APP_URL__/",
+    "image": "__APP_URL__/og.png",
+    "logo": "__APP_URL__/icon-512.png",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web, Android, iOS",
+    "description": "AI assistant that answers customers on WhatsApp, Instagram and websites, saves inquiries and drafts follow-up messages for small businesses.",
+    "areaServed": { "@type": "Country", "name": "Nigeria" },
+    "inLanguage": "en-NG"
+  }
+  </script>
+  <!-- Installable as an app, icons and status bar colours. -->
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <meta name="theme-color" content="#f5f3ff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#110c2a" media="(prefers-color-scheme: dark)" />
+  <!-- The Bricolage Grotesque font (same as the dashboard). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&display=swap" />
+  <!-- Apply the saved theme before the page draws (no flash). -->
+  <script src="/theme-init.js"></script>
+  <!-- The page's styles. -->
+  <link rel="stylesheet" href="/home.css" />
+</head>
+<body>
+  <!-- Keyboard users can jump past the top bar. -->
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- Sticky frosted top bar: logo, page links, theme switch and sign in. -->
+  <header class="bar">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28" /><span>Marketing Agent</span></a>
+    <!-- Page links (hidden on small phones to keep the bar on one line). -->
+    <nav class="bar-links" aria-label="Page sections">
+      <a href="#what">What it does</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">Questions</a>
+    </nav>
+    <!-- Right side of the bar. -->
+    <div class="bar-end">
+      <!-- System / Dark / Light switch (theme-switch.js makes it work). -->
+      <div class="sw" role="group" aria-label="Colour theme">
+        <button type="button" data-t="system" aria-pressed="true">System</button>
+        <button type="button" data-t="dark" aria-pressed="false">Dark</button>
+        <button type="button" data-t="light" aria-pressed="false">Light</button>
+      </div>
+      <!-- Existing customers sign in here. -->
+      <a class="btn ghost small" href="/admin">Sign in</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero: the promise on the left, the before/after phone on the right. -->
+    <section class="hero">
+      <!-- Words and buttons. -->
+      <div class="hero-copy">
+        <h1>Never leave a customer on&nbsp;read.</h1>
+        <p class="lede">Marketing Agent answers your customers on WhatsApp, Instagram and your website, day and night. It saves every inquiry and writes the follow-ups that bring people back. You just approve.</p>
+        <!-- The one button we want pressed (action colour + Venom tendrils), and a quiet second choice. -->
+        <div class="cta-row">
+          <a class="btn action" href="/admin#demo" data-venom>Try the live demo</a>
+          <a class="btn ghost" href="#how">See how it works</a>
+        </div>
+        <p class="note">No sign-up. The demo opens a sample hotel's dashboard with real-looking chats.</p>
+      </div>
+
+      <!-- Signature effect: drag the handle to compare the same inbox without and with the assistant. -->
+      <figure class="ba" id="ba" aria-label="The same WhatsApp inbox, without and with Marketing Agent">
+        <!-- The phone frame that holds both versions. -->
+        <div class="phone">
+          <!-- Phone top: business name. -->
+          <div class="phone-top"><span class="dot-av" aria-hidden="true">LB</span><span><b>Lagoon Breeze Hotel</b><small>WhatsApp Business</small></span></div>
+          <!-- The two versions sit on top of each other; the "with" version is clipped by the slider. -->
+          <div class="ba-stage">
+            <!-- BEFORE: questions waiting with no reply. -->
+            <ul class="inbox before" aria-label="Without the assistant">
+              <li><span class="who">Chioma A.</span><span class="msg">Do you have a room this Friday?</span><span class="meta late">11:42 pm · unread</span></li>
+              <li><span class="who">Tunde</span><span class="msg">How much is a room per night?</span><span class="meta late">Yesterday · unread</span></li>
+              <li><span class="who">@ada.travels</span><span class="msg">Is breakfast included?</span><span class="meta late">Seen · no reply</span></li>
+              <li><span class="who">Emeka O.</span><span class="msg">Hello? Anyone there?</span><span class="meta late">2 days ago · unread</span></li>
+            </ul>
+            <!-- AFTER: the same questions, answered and saved as leads. -->
+            <ul class="inbox after" aria-label="With the assistant">
+              <li><span class="who">Chioma A.</span><span class="msg">Yes, we have rooms on Friday. Shall I hold one for you?</span><span class="meta ok">11:42 pm · replied</span></li>
+              <li><span class="who">Tunde</span><span class="msg">A standard room is ₦65,000 a night with breakfast. Want me to book it?</span><span class="meta ok">Yesterday · replied</span></li>
+              <li><span class="who">@ada.travels</span><span class="msg">Breakfast is included with every room.</span><span class="meta ok">Replied · saved as lead</span></li>
+              <li><span class="who">Emeka O.</span><span class="msg">Hi Emeka! How can I help you today?</span><span class="meta ok">2 days ago · replied</span></li>
+            </ul>
+            <!-- The visible divider line and its grip. -->
+            <div class="ba-line" aria-hidden="true"><span class="ba-grip"></span></div>
+          </div>
+        </div>
+        <!-- The real control: a range slider, so it works with a mouse, a finger and the keyboard. -->
+        <label class="ba-label" for="baRange">Drag to compare</label>
+        <input class="ba-range" id="baRange" type="range" min="0" max="100" value="50" />
+        <!-- Captions under each side. -->
+        <figcaption class="ba-caps"><span>Without Marketing Agent</span><span>With Marketing Agent</span></figcaption>
+      </figure>
+    </section>
+
+    <!-- What it does: the three places it answers, plus the extras. -->
+    <section class="what reveal" id="what">
+      <h2>One assistant, everywhere your customers message you</h2>
+      <!-- A list, not cards: each channel is one row with what happens there. -->
+      <ul class="channels">
+        <li><h3>WhatsApp</h3><p>Answers prices, opening hours and availability the moment someone messages your business number.</p></li>
+        <li><h3>Instagram</h3><p>Replies to DMs so people asking “how much?” under your posts get an answer, not silence.</p></li>
+        <li><h3>Your website</h3><p>A chat bubble you add with one line of code. It knows your menu, rooms or services.</p></li>
+        <li><h3>Follow-ups</h3><p>Writes emails and social posts that bring past customers back. Nothing goes out until you approve it.</p></li>
+      </ul>
+    </section>
+
+    <!-- How it works: a real sequence, so numbered steps make sense. -->
+    <section class="how reveal" id="how">
+      <h2>Set up in an afternoon</h2>
+      <ol class="steps">
+        <li><h3>Tell it about your business</h3><p>Your prices in naira, hours, location and the questions customers ask most.</p></li>
+        <li><h3>Connect your channels</h3><p>Link WhatsApp and Instagram, and paste the chat bubble into your website.</p></li>
+        <li><h3>Check your inquiries</h3><p>Every chat lands in one list. Approve follow-ups with a tap and get back to work.</p></li>
+      </ol>
+    </section>
+
+    <!-- Trust: the owner stays in control. -->
+    <section class="charge reveal">
+      <h2>You stay in charge</h2>
+      <p>The assistant answers from the details you give it. When it isn't sure, it says so and passes the chat to you. Campaigns and posts wait for your approval, and you can read every conversation it had.</p>
+    </section>
+
+    <!-- Questions people ask, as folding rows. -->
+    <section class="faq reveal" id="faq">
+      <h2>Questions</h2>
+      <details><summary>Do I need a website?</summary><p>No. WhatsApp and Instagram work on their own. If you have a website, you can add the chat bubble too.</p></details>
+      <details><summary>Will it make up prices?</summary><p>It only uses the prices and details you enter. If something isn't in your profile, it tells the customer you'll get back to them.</p></details>
+      <details><summary>Can I try it before paying?</summary><p>Yes. The live demo is free and needs no sign-up, so you can see exactly how it answers before setting it up for your business.</p></details>
+      <details><summary>Does it work on my phone?</summary><p>Yes. The dashboard works on any phone, tablet or computer, and you can add it to your home screen like an app.</p></details>
+    </section>
+
+    <!-- Last call to action (quiet style, so the hero button stays the one in the action colour). -->
+    <section class="end reveal">
+      <h2>See it answer a customer</h2>
+      <p>Open the demo, ask the sample hotel a question, and watch the inquiry appear in the dashboard.</p>
+      <a class="btn solid" href="/admin#demo">Open the demo</a>
+    </section>
+  </main>
+
+  <!-- Footer: legal pages and sign in. -->
+  <footer class="foot">
+    <span>© Marketing Agent</span>
+    <nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/admin">Sign in</a></nav>
+  </footer>
+
+  <!-- Back-to-top button: shows after one screen, its ring fills as you scroll. -->
+  <a class="to-top" href="#main" id="toTop" aria-label="Back to top">
+    <!-- The progress ring and the arrow. -->
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-bg" cx="24" cy="24" r="21" /><circle class="ring" cx="24" cy="24" r="21" pathLength="100" /><path d="M24 31V17m-6 6 6-6 6 6" /></svg>
+  </a>
+
+  <!-- Theme switch, page effects and the Venom button (separate files so the security policy can block inline scripts). -->
+  <script src="/theme-switch.js" defer></script>
+  <script src="/home.js" defer></script>
+  <script src="/venom.js" defer></script>
+</body>
+</html>

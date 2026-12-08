@@ -133,6 +133,10 @@
     /* Pressing puts it back. */
     .btn:active { transform: translateY(0); }
     /* Outlined button. */
+    /* The action colour (tangerine): only on the "Try the demo" button, so it is the one people press. Darker text on it for contrast. */
+    .btn.action { background: #e85d04; border-color: #e85d04; color: #1a0b00; }
+    :root[data-theme="dark"] .btn.action { background: #ff8a3d; border-color: #ff8a3d; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.action { background: #ff8a3d; border-color: #ff8a3d; } }
     .btn.secondary { background: transparent; color: var(--ink); border-color: var(--hair-strong); }
     .btn.secondary:hover { background: var(--mist); }
     /* WhatsApp-green button. */
@@ -585,7 +589,7 @@
     <canvas id="dots" aria-hidden="true"></canvas>
     <!-- Top bar: logo and name, and the theme switch (filled in by the script). -->
     <div class="login-top">
-      <span class="brand"><img src="/icon.svg" alt="" /><span>Marketing Agent</span></span>
+      <a class="brand" href="/" style="text-decoration:none;color:inherit"><img src="/icon.svg" alt="" /><span>Marketing Agent</span></a>
       <div class="theme-switch" data-theme-switch></div>
     </div>
     <!-- The middle part. -->
@@ -619,7 +623,7 @@
             </form>
             <!-- For prospects: the one-click demo. -->
             <div class="or">New here?</div>
-            <button type="button" class="btn secondary" id="demoBtn">Try the demo</button>
+            <button type="button" class="btn action" id="demoBtn">Try the demo</button>
             <p class="demo-note">Opens the dashboard of the sample hotel in the chat, with real-looking data. Click anything: it resets itself.</p>
           </section>
           <!-- Forgot password -->

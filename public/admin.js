@@ -1840,7 +1840,16 @@ playChat();
 setupGoogle();
 // Start the sign-in dots.
 startDots();
-if (!resetToken) start(); // if the session cookie is still valid, go straight to the dashboard
+// If the session cookie is still valid, go straight to the dashboard.
+if (!resetToken) start().then(() => {
+  // Came from the home page's "Try the live demo" (/admin#demo) and not signed in: open the demo straight away.
+  if (location.hash === '#demo' && !$('#login').classList.contains('hidden')) {
+    // Remove #demo from the address so a refresh doesn't reopen it.
+    history.replaceState(null, '', location.pathname);
+    // Press the "Try the demo" button for them.
+    $('#demoBtn').click();
+  }
+});
 
 // Register the service worker so phones offer "Add to Home Screen" / "Install app".
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

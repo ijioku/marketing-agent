@@ -516,7 +516,7 @@ app.get('/robots.txt', (req, res) =>
 app.get('/sitemap.xml', (req, res) => {
   // Image sitemap entries help Google Images find the pictures on each page.
   // Each entry: [page address, importance from 0 to 1, pictures on that page].
-  const pages = [['/admin', '1.0', ['/og.png', '/icon-512.png']], ['/privacy', '0.3', []], ['/terms', '0.3', []]];
+  const pages = [['/', '1.0', ['/og.png']], ['/admin', '0.8', ['/og.png', '/icon-512.png']], ['/privacy', '0.3', []], ['/terms', '0.3', []]];
   // Build the XML: one <url> per page, with <image:image> entries for its pictures.
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
@@ -540,8 +540,10 @@ app.get('/demo', (req, res) => {
 });
 // The sign-in page and dashboard (the copy read at startup).
 app.get('/admin', (req, res) => res.type('html').send(pageHtml));
-// The home page just sends people to the sign-in page.
-app.get('/', (req, res) => res.redirect('/admin'));
+// The public home page (read once at startup, with the site address filled in).
+const homeHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'home.html'), 'utf8').replaceAll('__APP_URL__', APP_URL);
+// Marketing Agent shows its home page; Orikella Social still goes straight to sign in.
+app.get('/', (req, res) => (SOCIAL_APP ? res.redirect('/admin') : res.type('html').send(homeHtml)));
 // Hosting platforms ping this to check the app is alive.
 app.get('/healthz', (req, res) => res.json({ ok: true }));
 

@@ -1,0 +1,266 @@
+/* home.css: styles for the public home page (home.html). */
+
+/* ---------- Colours: two violets that rhyme + one tangerine used ONLY on the main button ---------- */
+/* Light theme (the default). */
+:root {
+  /* Page background, a very pale lilac. */
+  --bg: #f5f3ff;
+  /* Raised surfaces like the phone and FAQ rows. */
+  --surface: #ffffff;
+  /* Base colour 1: deep violet, for headings and strong lines. */
+  --base-1: #2e1f6b;
+  /* Base colour 2: lavender, for accents, ticks and the tendrils. */
+  --base-2: #6d5ce8;
+  /* Body text and quieter text. */
+  --text: #1c1636;
+  --muted: #565170;
+  /* Hairlines. */
+  --line: #e2ddf7;
+  /* The action colour (only the main "Try the live demo" button) and the text that sits on it. */
+  --action: #e85d04;
+  --on-action: #1a0b00;
+  /* Tendril colour for the Venom button. */
+  --venom-stem: #6d5ce8;
+  /* The font. */
+  --font: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Tell the browser which built-in controls to draw. */
+  color-scheme: light;
+}
+/* Dark theme colours, used when chosen with the switch. */
+:root[data-theme="dark"] {
+  --bg: #110c2a; --surface: #1b1542; --base-1: #d6cfff; --base-2: #9a8cff; --text: #f0eeff; --muted: #aca6cc;
+  --line: #2e2760; --action: #ff8a3d; --on-action: #1a0b00; --venom-stem: #9a8cff; color-scheme: dark;
+}
+/* The same dark colours when the device is dark and the switch is on System. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --bg: #110c2a; --surface: #1b1542; --base-1: #d6cfff; --base-2: #9a8cff; --text: #f0eeff; --muted: #aca6cc;
+    --line: #2e2760; --action: #ff8a3d; --on-action: #1a0b00; --venom-stem: #9a8cff; color-scheme: dark;
+  }
+}
+
+/* ---------- Basics ---------- */
+/* Sizes include padding and borders. */
+*, *::before, *::after { box-sizing: border-box; }
+/* Smooth jumps to page sections (turned off below for "less motion"). */
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+/* Page colours, font and no sideways scrolling. */
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.6 var(--font); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+/* Headings: deep violet, tight and bold. */
+h1, h2, h3 { color: var(--base-1); line-height: 1.1; letter-spacing: -0.03em; margin: 0; }
+/* Links use the text colour. */
+a { color: inherit; }
+/* A clear focus ring for keyboard users. */
+:focus-visible { outline: 3px solid var(--base-2); outline-offset: 3px; border-radius: 6px; }
+/* The "Skip to content" link, hidden until focused. */
+.skip { position: absolute; left: 12px; top: -60px; background: var(--surface); padding: 10px 14px; border-radius: 8px; z-index: 50; }
+.skip:focus { top: 12px; }
+
+/* ---------- Buttons ---------- */
+/* Shared button shape: pill, 48px tall for easy tapping. */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 999px; font: 600 16px/1 var(--font); text-decoration: none; border: 2px solid transparent; transition: translate .15s ease, background-color .2s, box-shadow .25s, scale .15s; }
+/* Lift a little on hover, press down on click. */
+.btn:hover { translate: 0 -2px; }
+.btn:active { translate: 0 0; scale: .98; }
+/* The ONE action-colour button. */
+.btn.action { background: var(--action); color: var(--on-action); box-shadow: 0 10px 24px -12px var(--action); }
+/* Solid violet button (for the second call to action, so the action colour stays unique). */
+.btn.solid { background: var(--base-1); color: var(--bg); }
+/* Outline button. */
+.btn.ghost { border-color: var(--line); color: var(--base-1); background: transparent; }
+.btn.ghost:hover { border-color: var(--base-2); }
+/* Smaller button for the top bar. */
+.btn.small { min-height: 40px; padding: 0 16px; font-size: 15px; }
+
+/* ---------- Top bar (sticky, frosted glass) ---------- */
+.bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px clamp(16px, 4vw, 40px); background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid transparent; transition: border-color .3s; }
+/* After scrolling a bit, the bar gets a line under it (set by home.js). */
+.bar.scrolled { border-bottom-color: var(--line); }
+/* Logo and name. */
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; color: var(--base-1); white-space: nowrap; }
+/* Page links. */
+.bar-links { display: flex; gap: 24px; }
+.bar-links a { text-decoration: none; color: var(--muted); font-size: 15px; transition: color .2s; }
+.bar-links a:hover { color: var(--base-1); }
+/* Right side group. */
+.bar-end { display: flex; align-items: center; gap: 10px; }
+/* Theme switch: three small pill buttons. */
+.sw { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--surface); }
+.sw button { border: 0; background: none; color: var(--muted); font: 500 13px var(--font); padding: 6px 10px; border-radius: 999px; cursor: pointer; min-height: 32px; }
+.sw button[aria-pressed="true"] { background: var(--base-1); color: var(--bg); }
+
+/* ---------- Hero ---------- */
+/* Two columns on wide screens: words left, phone right. */
+.hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(28px, 5vw, 72px); align-items: center; max-width: 1180px; margin: 0 auto; padding: clamp(36px, 7vw, 96px) clamp(16px, 4vw, 40px) clamp(48px, 7vw, 96px); position: relative; }
+/* Soft lavender glow behind the phone (decoration, sits behind everything). */
+.hero::before { content: ""; position: absolute; z-index: -1; right: 0; top: 5%; width: 55%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--base-2) 22%, transparent), transparent); pointer-events: none; }
+/* The headline: big and tight. */
+.hero h1 { font-size: clamp(42px, 7.2vw, 88px); font-weight: 800; letter-spacing: -0.045em; max-width: 11ch; }
+/* The sentence under it. */
+.lede { font-size: clamp(17px, 1.6vw, 20px); color: var(--muted); max-width: 46ch; margin: 22px 0 30px; }
+/* The buttons row wraps on small phones. */
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+/* Small note under the buttons. */
+.note { font-size: 14px; color: var(--muted); margin: 14px 0 0; }
+
+/* ---------- Signature effect: before/after inbox ---------- */
+/* The figure holding the phone, slider and captions. */
+.ba { margin: 0; width: 100%; max-width: 440px; justify-self: center; --pos: 50%; }
+/* The phone frame. */
+.phone { background: var(--surface); border: 1px solid var(--line); border-radius: 32px; padding: 14px; box-shadow: 0 40px 80px -40px color-mix(in srgb, var(--base-1) 45%, transparent); }
+/* The phone's top row. */
+.phone-top { display: flex; align-items: center; gap: 10px; padding: 6px 6px 14px; border-bottom: 1px solid var(--line); }
+.phone-top small { display: block; color: var(--muted); font-size: 12px; }
+.phone-top b { font-size: 15px; color: var(--text); }
+/* Round avatar with the hotel's initials. */
+.dot-av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--base-1); color: var(--bg); font-weight: 700; font-size: 13px; flex: none; }
+/* The area where the two inboxes overlap. */
+.ba-stage { position: relative; overflow: hidden; border-radius: 0 0 20px 20px; }
+/* Each inbox is a plain list. */
+.inbox { list-style: none; margin: 0; padding: 6px 0 0; }
+/* Each chat row: name, message and time. */
+.inbox li { display: grid; align-content: start; gap: 4px; padding: 12px 8px; border-bottom: 1px solid var(--line); height: 112px; overflow: hidden; }
+.inbox li:last-child { border-bottom: 0; }
+.who { font-weight: 600; font-size: 14px; color: var(--text); }
+.msg { font-size: 14px; line-height: 1.4; }
+.meta { font-size: 12px; }
+/* BEFORE: faded and waiting. */
+.before { background: var(--surface); }
+.before .msg { color: var(--muted); }
+.meta.late { color: var(--muted); }
+/* A small "unanswered" dot before the time. */
+.meta.late::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .6; margin-right: 6px; vertical-align: 0; }
+/* AFTER: sits exactly on top, tinted lavender, clipped from the left by the slider. */
+.after { position: absolute; inset: 0; background: color-mix(in srgb, var(--base-2) 12%, var(--surface)); clip-path: inset(0 0 0 var(--pos)); }
+/* Replies look like chat bubbles, so the two sides are easy to tell apart. */
+.after .msg { color: var(--text); background: color-mix(in srgb, var(--base-2) 22%, var(--surface)); padding: 5px 10px; border-radius: 12px 12px 4px 12px; justify-self: end; max-width: 78%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Replies sit on the right like sent WhatsApp messages; the customer name stays on the left. */
+.after .meta { justify-self: end; }
+/* Double tick before "replied". */
+.meta.ok { color: var(--base-2); font-weight: 600; }
+.meta.ok::before { content: "✓✓ "; letter-spacing: -0.15em; margin-right: 4px; }
+/* The divider line that follows the slider. */
+.ba-line { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; translate: -1px 0; background: var(--base-2); pointer-events: none; }
+/* The round grip in the middle of the line. */
+.ba-grip { position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; translate: -50% -50%; border-radius: 50%; background: var(--surface); border: 2px solid var(--base-2); box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--base-1) 50%, transparent); }
+/* Arrows inside the grip. */
+.ba-grip::before { content: "‹ ›"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--base-2); font-weight: 700; font-size: 16px; letter-spacing: .1em; }
+/* The label is for screen readers only (the slider itself is visible). */
+.ba-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* The real slider: full width under the phone, tall for fingers. */
+.ba-range { width: 100%; margin: 16px 0 6px; accent-color: var(--base-2); height: 32px; cursor: ew-resize; }
+/* The two captions under the slider. */
+.ba-caps { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
+.ba-caps span:last-child { color: var(--base-2); font-weight: 600; text-align: right; }
+
+/* ---------- Content sections ---------- */
+/* Shared width and spacing. */
+.what, .how, .charge, .faq, .end { max-width: 1180px; margin: 0 auto; padding: clamp(48px, 7vw, 96px) clamp(16px, 4vw, 40px); }
+/* Section headings. */
+section h2 { font-size: clamp(30px, 4.2vw, 52px); font-weight: 750; max-width: 20ch; }
+/* Channels: a two-column list split by lines, not cards. */
+.channels { list-style: none; padding: 0; margin: 40px 0 0; display: grid; grid-template-columns: repeat(2, 1fr); border-top: 2px solid var(--base-1); }
+.channels li { padding: 24px 24px 28px 0; border-bottom: 1px solid var(--line); }
+.channels h3 { font-size: 22px; margin-bottom: 8px; }
+.channels p { margin: 0; color: var(--muted); max-width: 44ch; }
+/* Steps: a real sequence, numbered with big lavender numbers. */
+.steps { list-style: none; padding: 0; margin: 40px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; counter-reset: step; }
+.steps li { counter-increment: step; position: relative; padding-top: 72px; }
+.steps li::before { content: counter(step); position: absolute; top: 0; left: 0; font-size: 64px; font-weight: 800; line-height: 1; color: var(--base-2); letter-spacing: -0.05em; }
+.steps h3 { font-size: 21px; margin-bottom: 8px; }
+.steps p { margin: 0; color: var(--muted); }
+/* "You stay in charge": a wide violet band with the text inside. */
+.charge { background: var(--base-1); color: var(--bg); border-radius: 36px; max-width: calc(1180px - 2 * clamp(16px, 4vw, 40px)); width: calc(100% - 2 * clamp(16px, 4vw, 40px)); }
+.charge h2 { color: var(--bg); }
+.charge p { font-size: clamp(18px, 1.8vw, 22px); max-width: 52ch; margin: 18px 0 0; opacity: .9; }
+/* FAQ rows. */
+.faq h2 { margin-bottom: 24px; }
+.faq details { border-bottom: 1px solid var(--line); max-width: 760px; }
+.faq summary { cursor: pointer; padding: 20px 40px 20px 0; font-weight: 600; font-size: 18px; color: var(--base-1); list-style: none; position: relative; }
+.faq summary::-webkit-details-marker { display: none; }
+/* Plus sign that turns into a cross when open. */
+.faq summary::after { content: "+"; position: absolute; right: 4px; top: 50%; translate: 0 -50%; font-size: 26px; font-weight: 400; color: var(--base-2); transition: rotate .25s; }
+.faq details[open] summary::after { rotate: 45deg; }
+.faq details p { margin: 0 0 20px; color: var(--muted); max-width: 60ch; }
+/* Final call to action, centred. */
+.end { text-align: center; }
+.end h2 { margin: 0 auto; }
+.end p { color: var(--muted); max-width: 48ch; margin: 16px auto 28px; }
+/* Footer. */
+.foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; max-width: 1180px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 40px) 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.foot nav { display: flex; gap: 20px; }
+.foot a { text-decoration: none; }
+.foot a:hover { color: var(--base-1); }
+
+/* ---------- Scroll reveal (plays once; home.js adds .in) ---------- */
+/* Only hide sections when the script is running (no script = everything shows). */
+.js .reveal { opacity: 0; translate: 0 28px; transition: opacity .7s ease, translate .7s cubic-bezier(.2, .8, .2, 1); }
+.js .reveal.in { opacity: 1; translate: 0 0; }
+
+/* ---------- Back-to-top button with a scroll-progress ring ---------- */
+.to-top { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: 52px; height: 52px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; color: var(--base-1); z-index: 25; opacity: 0; translate: 0 16px; pointer-events: none; transition: opacity .3s, translate .3s; box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--base-1) 60%, transparent); }
+/* Shown after one screen of scrolling (set by home.js). */
+.to-top.show { opacity: 1; translate: 0 0; pointer-events: auto; }
+.to-top:hover { translate: 0 -3px; }
+.to-top svg { width: 48px; height: 48px; }
+/* The ring's track and the part that fills (--p goes 0 to 100). */
+.ring-bg { fill: none; stroke: var(--line); stroke-width: 3; }
+.ring { fill: none; stroke: var(--base-2); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--p, 0)); transform: rotate(-90deg); transform-origin: center; }
+/* The arrow. */
+.to-top path { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Venom button (tendrils drawn by venom.js on mouse computers) ---------- */
+/* The full-window drawing layer; never blocks clicks. */
+.venom-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 15; pointer-events: none; }
+/* The button sits above its tendrils. */
+[data-venom] { position: relative; z-index: 16; }
+/* The phone leans a few pixels towards the mouse while the tendrils are out (set by venom.js). */
+.phone { translate: var(--venom-x, 0px) var(--venom-y, 0px); transition: translate .5s cubic-bezier(.2, .9, .3, 1); }
+/* Glow while the tendrils are out. */
+[data-venom].is-venom { box-shadow: 0 0 0 6px color-mix(in srgb, var(--action) 22%, transparent), 0 14px 30px -12px var(--action); scale: 1.03; }
+/* Phones and tablets: a slow breathing glow instead of tendrils. */
+@media (hover: none), (pointer: coarse) {
+  [data-venom] { animation: venom-breathe 2.8s ease-in-out infinite; }
+}
+/* The breathing glow itself. */
+@keyframes venom-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--action) 0%, transparent), 0 10px 24px -12px var(--action); }
+  50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--action) 20%, transparent), 0 10px 24px -12px var(--action); }
+}
+
+/* ---------- Tablets and phones ---------- */
+/* Tablets: one column, phone under the words. */
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero h1 { max-width: 14ch; }
+  /* Move the glow down behind the phone, which now sits under the words. */
+  .hero::before { top: auto; bottom: 0; width: 90%; right: 5%; }
+  .steps { grid-template-columns: 1fr; gap: 28px; }
+  .steps li { padding: 0 0 0 72px; }
+  .steps li::before { font-size: 48px; }
+}
+/* Phones: hide the section links, single-column channels. */
+@media (max-width: 680px) {
+  .bar-links { display: none; }
+  .channels { grid-template-columns: 1fr; }
+  .channels li { padding-right: 0; }
+  .charge { border-radius: 24px; }
+}
+/* Phones under 520px: logo only (no name), so the switch and sign-in fit on one line. */
+@media (max-width: 520px) {
+  .brand span { display: none; }
+}
+/* Very small phones (320px): shrink the switch and sign-in buttons too. */
+@media (max-width: 400px) {
+  .bar-end { gap: 6px; }
+  .btn.small { padding: 0 12px; }
+  .sw button { padding: 6px 8px; font-size: 12px; }
+  .cta-row .btn { flex: 1 1 100%; }
+}
+
+/* ---------- Less motion: no movement, everything already in place ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .js .reveal { opacity: 1; translate: none; }
+}
