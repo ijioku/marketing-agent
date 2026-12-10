@@ -188,7 +188,15 @@
     /* Everything else sits above the dots. */
     .login-top, .login-main, .login-foot { position: relative; z-index: 1; }
     /* Orikella Social mode: only the Social posts and Business setup tabs are shown. */
-    html[data-app="social"] #tabs button:not([data-tab="social"]):not([data-tab="setup"]) { display: none; }
+    html[data-app="social"] #tabs button:not([data-tab="social"]):not([data-tab="comments"]):not([data-tab="chats"]):not([data-tab="setup"]) { display: none; }
+    /* The comment's own text, in a soft quote box. */
+    .post .said { background: color-mix(in srgb, var(--dusk) 8%, transparent); border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; overflow-wrap: anywhere; }
+    /* A reply or DM that already went out. */
+    .post .out { border-left: 3px solid var(--lagoon); padding: 4px 0 4px 12px; margin-top: 8px; font-size: 15px; overflow-wrap: anywhere; }
+    /* Comment reply boxes are shorter than post captions. */
+    .post textarea.reply { min-height: 90px; }
+    /* One keyword rule in the list. */
+    .rule { padding: 12px 0; border-top: 1px solid var(--hair); overflow-wrap: anywhere; }
     /* Top bar: brand on the left, theme switch on the right. */
     .login-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 28px; }
     /* The logo and name. */
@@ -710,6 +718,8 @@
         <button data-tab="campaigns">Email campaigns<span class="count hidden" id="reviewCount"></span></button>
         <!-- The Social posts tab button, with a count of posts waiting for review. -->
         <button data-tab="social">Social posts<span class="count hidden" id="socialCount"></span></button>
+        <!-- The Comments tab (replies to comments + keyword-to-DM rules), with a count of comments waiting for review. -->
+        <button data-tab="comments">Comments<span class="count hidden" id="commentsCount"></span></button>
         <button data-tab="chats">Conversations</button>
         <button data-tab="contacts">Contacts</button>
         <button data-tab="grow">Quick message</button>
@@ -750,6 +760,65 @@
             <button class="btn secondary" id="followClose">Close</button>
           </div>
           <div id="followMsg" class="msg"></div>
+        </div>
+      </section>
+
+      <!-- COMMENTS (Orikella Social steps 6–7): AI replies to comments, and keyword rules that send a DM. -->
+      <section data-panel="comments" class="hidden">
+        <!-- Test-mode notice (changed by the script when this business is live). -->
+        <div class="banner-note test" id="commentsBanner">Test mode: replies and DMs are recorded here, not sent. Try a comment below to see exactly what would happen.</div>
+        <!-- TRY A COMMENT: a pretend comment that goes through the real steps, never sent to Meta. -->
+        <div class="card">
+          <!-- Box title. -->
+          <h2>Try a comment</h2>
+          <!-- What it does. -->
+          <p class="muted">Pretend to be a follower. Type a keyword like PRICE to see the reply and DM go out, or ask a question to see the AI's suggested reply. Nothing is posted.</p>
+          <!-- Platform, name and comment side by side (stacked on phones). -->
+          <div class="row">
+            <!-- Which platform the pretend comment is on. -->
+            <select id="tPlatform" aria-label="Platform" style="flex:0 0 140px"><option value="instagram">Instagram</option><option value="facebook">Facebook</option></select>
+            <!-- The pretend follower's name. -->
+            <input id="tName" maxlength="40" placeholder="Name, e.g. Ada" aria-label="Follower's name" style="flex:1 1 140px" />
+          </div>
+          <!-- The pretend comment. -->
+          <input id="tText" maxlength="500" placeholder="Comment, e.g. PRICE or Do you have parking?" aria-label="Comment" style="margin-top:8px" />
+          <!-- The button and a status message. -->
+          <div class="row"><button class="btn" id="tSend" type="button">Post test comment</button><span id="tMsg" class="msg" role="status"></span></div>
+        </div>
+        <!-- THE INBOX: comments waiting for a reply, and what was sent. -->
+        <div class="card">
+          <!-- Title and the Waiting / All switch. -->
+          <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Comments</h2>
+            <!-- Show only comments waiting for review, or all of them. -->
+            <label class="inline"><input type="checkbox" id="cAll" /> Show all</label></div>
+          <!-- One-line explanation. -->
+          <p class="muted">The AI suggests a reply to each comment. Edit it if you like, then press Send reply. Keyword comments are answered automatically.</p>
+          <!-- The comment cards are drawn here. -->
+          <div id="cList" class="posts"></div>
+        </div>
+        <!-- KEYWORD RULES: comment a word → public reply + private DM. -->
+        <div class="card">
+          <!-- Box title. -->
+          <h2>Keyword → DM rules</h2>
+          <!-- What they do. -->
+          <p class="muted">When someone comments this word, they get one of your public replies (picked at random, so it never looks robotic) and a private DM. Their name is added in front of the reply, so start it in lower case: "check your DMs 📩".</p>
+          <!-- The existing rules are listed here. -->
+          <div id="rList"></div>
+          <!-- Form to add a rule. -->
+          <!-- Label for the keyword box. -->
+          <label for="rKeyword">Keyword</label>
+          <!-- One word, e.g. PRICE. -->
+          <input id="rKeyword" maxlength="30" placeholder="PRICE" autocapitalize="characters" />
+          <!-- Label for the public replies box. -->
+          <label for="rReplies">Public replies <small>(one per line, up to 5)</small></label>
+          <!-- The public reply variations. -->
+          <textarea id="rReplies" maxlength="1600" placeholder="just sent you our prices in your DMs 📩&#10;check your inbox, the price list is there 😊"></textarea>
+          <!-- Label for the DM box. -->
+          <label for="rDm">Private message (DM)</label>
+          <!-- The DM text. -->
+          <textarea id="rDm" maxlength="900" placeholder="Hi! Here are our prices: … Book here: …"></textarea>
+          <!-- The Add button and a status message. -->
+          <div class="row"><button class="btn secondary" id="rAdd" type="button">Add rule</button><span id="rMsg" class="msg" role="status"></span></div>
         </div>
       </section>
 

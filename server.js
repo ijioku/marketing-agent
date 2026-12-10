@@ -31,6 +31,8 @@ import { saveMedia, MAX_VIDEO_BYTES, storageMode } from './lib/media.js';
 import { createPublish, listPublish, getPublish, cancelPublish, runDuePosts, platformInfo } from './lib/publisher.js';
 // Which business (if any) posts to Facebook and Instagram for real.
 import { liveSummary } from './lib/meta-publish.js';
+// Orikella Social comment replies and keyword-to-DM rules.
+import { extractComments, businessForAccount, receiveComment, listComments, getComment, approveComment, skipComment, redraftComment, listRules, addRule, getRule, deleteRule } from './lib/comments.js';
 // Orikella Social mode (APP_MODE=social): the same app as its own social media product.
 import { SOCIAL_APP, socialHtml, socialManifest, brand } from './lib/social-app.js';
 // Security helpers: password checks, login lockout, sessions (cookies), rate limits and safety headers.
@@ -269,6 +271,15 @@ app.post('/webhooks/meta', express.raw({ type: '*/*', limit: '1mb' }), (req, res
     // Reply in the background; if it fails, only log the error.
     handleSocialMessage(msg).catch((err) => console.error(`[${msg.channel}] reply failed:`, err.message));
   }
+  // Go through every new comment under our Facebook and Instagram posts.
+  for (const c of extractComments(payload)) {
+    // The business that owns the Page or Instagram account.
+    const biz = getBusiness(businessForAccount(c.platform, c.accountId));
+    // Not ours, or the same commenter is flooding us: skip.
+    if (!biz || !socialPerSender(`${biz.id}:comment-${c.fromId}`).allowed) continue;
+    // Handle it in the background (keyword rule, or an AI draft for the owner); only log failures.
+    receiveComment(biz, c).catch((err) => console.error(`[${c.platform}] comment failed:`, err.message));
+  }
 });
 
 // Handle one WhatsApp/Instagram message: get an AI reply, save the inquiry, send the reply.
@@ -278,7 +289,7 @@ async function handleSocialMessage(msg) {
   // Not one of ours: ignore it.
   if (!biz) return;
   // Make a session id like "wa-2348035550199" or "ig-12345" so each sender has one conversation.
-  const sessionId = `${msg.channel === 'whatsapp' ? 'wa' : 'ig'}-${msg.from}`;
+  const sessionId = `${{ whatsapp: 'wa', instagram: 'ig', messenger: 'fb' }[msg.channel] || 'ig'}-${msg.from}`;
   if (!socialPerSender(`${msg.businessId}:${sessionId}`).allowed) return; // ignore floods
   // Photos, voice notes and stickers have no text...
   if (!msg.text.trim()) {
@@ -1258,6 +1269,63 @@ const uploadLimit = rateLimiter({ windowMs: 60 * 60_000, max: 60 });
 const captionLimit = rateLimiter({ windowMs: 60 * 60_000, max: 60 });
 // Guard: the post in the address must belong to a business this person can see.
 const ownPublish = (req, res, next) => (canSee(req, getPublish(req.params.pubId)?.businessId) ? next() : res.status(404).json({ error: 'Not found' }));
+
+// ---------- Orikella Social: comments and keyword rules ----------
+// Guard: the comment in the address must belong to a business this person can see.
+const ownComment = (req, res, next) => (canSee(req, getComment(req.params.cid)?.businessId) ? next() : res.status(404).json({ error: 'Not found' }));
+// Guard: the same for keyword rules.
+const ownRule = (req, res, next) => (canSee(req, getRule(req.params.rid)?.businessId) ? next() : res.status(404).json({ error: 'Not found' }));
+// "Try a comment" and "New suggestion" call the AI: at most 60 per business per hour.
+const commentAiLimit = rateLimiter({ windowMs: 60 * 60_000, max: 60 });
+
+// The comments inbox and keyword rules of one business.
+admin.get('/businesses/:id/social/comments', (req, res) => res.json({ comments: listComments(req.params.id), rules: listRules(req.params.id) }));
+// "Try a comment": a pretend comment that goes through the real steps but is never sent to Meta (for demos and testing rules).
+admin.post('/businesses/:id/social/comments/try', async (req, res) => {
+  // Too many this hour: answer 429.
+  if (!commentAiLimit(req.params.id).allowed) return res.status(429).json({ error: 'Too many tries this hour. Please try again later.' });
+  // The business.
+  const biz = getBusiness(req.params.id);
+  // The pretend comment's text, cut to 500 characters.
+  const text = String(req.body?.text || '').trim().slice(0, 500);
+  // It needs some text.
+  if (!text) return res.status(400).json({ error: 'Type a comment to try.' });
+  // Run it through the real comment steps, marked as a test so nothing is sent.
+  res.json(await receiveComment(biz, { platform: req.body?.platform === 'facebook' ? 'facebook' : 'instagram', name: String(req.body?.name || 'Test visitor').slice(0, 40), text, fromId: 'test' }, { simulated: true }));
+});
+// Approve (and maybe edit) the AI's reply: post it under the comment.
+admin.post('/social/comments/:cid/approve', ownComment, async (req, res) => {
+  try {
+    // Send it and answer with the updated comment.
+    res.json(await approveComment(req.params.cid, req.body?.text));
+  } catch (err) {
+    // Already handled, or empty: say why.
+    res.status(400).json({ error: err.message });
+  }
+});
+// Don't reply to this comment.
+admin.post('/social/comments/:cid/skip', ownComment, (req, res) => res.json(skipComment(req.params.cid)));
+// Ask the AI for a fresh suggestion.
+admin.post('/social/comments/:cid/redraft', ownComment, async (req, res) => {
+  // The comment's business.
+  const bizId = getComment(req.params.cid).businessId;
+  // Too many this hour: answer 429.
+  if (!commentAiLimit(bizId).allowed) return res.status(429).json({ error: 'Too many suggestions this hour. Please try again later.' });
+  // Write a new draft and answer with the updated comment.
+  res.json(await redraftComment(req.params.cid, getBusiness(bizId)));
+});
+// Add a keyword rule (e.g. comment PRICE → public reply + DM).
+admin.post('/businesses/:id/social/rules', (req, res) => {
+  try {
+    // Save it (only the keyword, replies and DM are taken from the request) and answer with it.
+    res.json(addRule(req.params.id, { keyword: req.body?.keyword, replies: req.body?.replies, dm: req.body?.dm }));
+  } catch (err) {
+    // Invalid: say why.
+    res.status(400).json({ error: err.message });
+  }
+});
+// Delete a keyword rule.
+admin.delete('/social/rules/:rid', ownRule, (req, res) => { deleteRule(req.params.rid); res.json({ ok: true }); });
 
 // Upload one photo or video. The browser sends the file itself (not JSON); its real type is checked from its bytes.
 admin.post(

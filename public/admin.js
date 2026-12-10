@@ -12,6 +12,8 @@ let LEADS = [];
 let CAMPAIGNS = [];
 // This business's social post week plans (for the tab badge).
 let PLANS = [];
+// The comments under this business's posts (Orikella Social).
+let COMMENTS = [];
 // Shortcut: find one element with a CSS selector.
 const $ = (s) => document.querySelector(s);
 // Shortcut: make an element with optional text and class (text is always safe, never HTML).
@@ -523,7 +525,7 @@ async function refresh() {
   // No business: nothing to load.
   if (!bizId) return;
   // Inquiries, chats, profile, contacts, campaigns and logins, all at the same time.
-  await Promise.all([loadLeads(), loadConvos(), loadSetup(), loadContacts(), loadCampaigns(), loadLogins(), loadPlans(), loadPublish()]);
+  await Promise.all([loadLeads(), loadConvos(), loadSetup(), loadContacts(), loadCampaigns(), loadLogins(), loadPlans(), loadPublish(), loadComments()]);
   // Show the campaign list (not an opened campaign).
   closeCampaign();
   // Show the week plan list (not an opened plan).
@@ -562,7 +564,7 @@ function paintToday() {
   if (fresh) parts.push(`${fresh} ${fresh === 1 ? 'person is' : 'people are'} waiting for a reply`);
   if (toReview) parts.push(`${toReview} ${toReview === 1 ? 'email is' : 'emails are'} ready for your review`);
   // Orikella Social only talks about posts: planned posts still waiting for the owner's review.
-  if (SOCIAL_APP) { parts.length = 0; const posts = PLANS.reduce((n, p) => n + (p.counts.review || 0), 0); if (posts) parts.push(`${posts} planned ${posts === 1 ? 'post is' : 'posts are'} waiting for your review`); }
+  if (SOCIAL_APP) { parts.length = 0; const posts = PLANS.reduce((n, p) => n + (p.counts.review || 0), 0); if (posts) parts.push(`${posts} planned ${posts === 1 ? 'post is' : 'posts are'} waiting for your review`); const cms = COMMENTS.filter((c) => c.status === 'review').length; if (cms) parts.push(`${cms} ${cms === 1 ? 'comment is' : 'comments are'} waiting for a reply`); }
   // Join them, or say all caught up.
   $('#todayLine').textContent = parts.length ? `${parts.join(' and ')}.` : 'All caught up. Nice work.';
   // Helper: show a number on a tab (hidden when zero).
@@ -571,6 +573,8 @@ function paintToday() {
   setCount('#leadsCount', fresh);
   // Campaigns badge.
   setCount('#reviewCount', toReview);
+  // Comments badge: comments waiting for the owner's reply.
+  setCount('#commentsCount', COMMENTS.filter((c) => c.status === 'review').length);
   // Social posts badge: posts still waiting for review across all week plans.
   setCount('#socialCount', PLANS.reduce((n, p) => n + (p.counts.review || 0), 0));
 }
@@ -775,7 +779,7 @@ async function loadConvos() {
     // the customer's first message,
     const first = c.messages.find((m) => m.role === 'user')?.content || '';
     // the channel,
-    const ch = { whatsapp: '🟢 WhatsApp', instagram: '📸 Instagram' }[c.channel] || '💬 Website';
+    const ch = { whatsapp: '🟢 WhatsApp', instagram: '📸 Instagram', messenger: '🔵 Messenger' }[c.channel] || '💬 Website';
     // first message, channel, number of messages and last time.
     s.append(el('b', first.slice(0, 80) || '(empty)'), el('span', `${ch}, ${c.messages.length} messages, ${fmt(c.updatedAt)}`));
     // Every message as a bubble.
@@ -1853,3 +1857,158 @@ if (!resetToken) start().then(() => {
 
 // Register the service worker so phones offer "Add to Home Screen" / "Install app".
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+
+// ---------- Comments: AI replies and keyword → DM rules (Orikella Social) ----------
+
+// Plain labels and chip colours for comment statuses.
+const COMMENT_LABELS = { review: ['to review', 'review'], replied: ['replied', 'done'], auto: ['auto-replied', 'done'], skipped: ['skipped', 'skipped'], spam: ['spam, not answered', 'skipped'], failed: ['failed', 'failed'], new: ['working…', 'sending'] };
+// Words for a reply or DM result.
+const sentWord = (r) => (r.status === 'sent' ? 'Sent' : r.status === 'failed' ? `Failed (${r.note || 'error'})` : 'Test, not sent');
+
+// One comment card.
+function commentCard(c) {
+  // The card, styled by status.
+  const card = el('div', null, `post ${c.status === 'review' ? '' : c.status === 'skipped' || c.status === 'spam' ? 'skipped' : 'approved'}`);
+  // Header: platform, name, status and when.
+  const head = el('div', null, 'head');
+  // The status label and colour.
+  const [label, cls] = COMMENT_LABELS[c.status] || [c.status, ''];
+  // Platform and name in bold, then chips.
+  head.append(el('b', `${c.platform === 'facebook' ? '🔵 Facebook' : '📸 Instagram'} · ${c.name || 'Someone'}`), el('span', label, `chip ${cls}`), el('span', ago(c.createdAt), 'muted'));
+  // A keyword rule matched: show which.
+  if (c.rule) head.append(el('span', `rule: ${c.rule}`, 'chip'));
+  // The comment itself (plain text, never HTML).
+  card.append(head, el('div', c.text, 'said'));
+  // Waiting for review: an editable reply and the buttons.
+  if (c.status === 'review' || c.status === 'failed' || c.status === 'spam') {
+    // The reply box, filled with the AI's suggestion.
+    const box = document.createElement('textarea'); box.className = 'reply'; box.maxLength = 1000; box.value = c.draft || ''; box.setAttribute('aria-label', `Reply to ${c.name || 'this comment'}`);
+    // Add it to the card.
+    card.append(box);
+    // Price warnings from the server.
+    for (const w of c.warnings || []) card.append(el('div', `⚠️ ${w}`, 'warn'));
+    // The last failure reason, if any.
+    if (c.status === 'failed' && c.reply?.note) card.append(el('div', `⚠️ ${c.reply.note}`, 'warn'));
+    // The button row.
+    const row = el('div', null, 'row');
+    // Send the reply.
+    const send = el('button', 'Send reply', 'btn small');
+    // Ask for a new AI suggestion.
+    const again = el('button', 'New suggestion', 'btn secondary small');
+    // Don't reply.
+    const skip = el('button', 'Skip', 'btn secondary small');
+    // Where errors show.
+    const msg = el('span', '', 'msg');
+    // Helper: run one action, lock the buttons meanwhile, then reload the list.
+    const act = (fn) => async () => {
+      // Lock the buttons.
+      [send, again, skip].forEach((b) => (b.disabled = true));
+      try {
+        // Do it, then redraw the comments.
+        await fn(); await loadComments();
+      } catch (err) {
+        // Show the problem and unlock the buttons.
+        msg.className = 'msg err'; msg.textContent = err.message; [send, again, skip].forEach((b) => (b.disabled = false));
+      }
+    };
+    // Send: post the (maybe edited) reply.
+    send.addEventListener('click', act(() => api(`/social/comments/${c.id}/approve`, { method: 'POST', body: JSON.stringify({ text: box.value }) })));
+    // New suggestion: ask the AI again.
+    again.addEventListener('click', act(() => api(`/social/comments/${c.id}/redraft`, { method: 'POST', body: '{}' })));
+    // Skip: mark it as not needing a reply.
+    skip.addEventListener('click', act(() => api(`/social/comments/${c.id}/skip`, { method: 'POST', body: '{}' })));
+    // Add the buttons and message.
+    row.append(send, again, skip, msg);
+    // Add the row to the card.
+    card.append(row);
+  }
+  // The public reply that went out.
+  if (c.reply && c.status !== 'failed') card.append(el('div', `💬 Public reply (${sentWord(c.reply)}): ${c.reply.text}`, 'out'));
+  // The DM that went out (keyword rules).
+  if (c.dm) card.append(el('div', `📩 DM (${sentWord(c.dm)}): ${c.dm.text}`, 'out'));
+  // Hand back the card.
+  return card;
+}
+
+// Load and draw the comments and keyword rules.
+async function loadComments() {
+  // Nothing to do until a business is picked.
+  if (!bizId) return;
+  // Ask the server.
+  const { comments, rules } = await api(`/businesses/${bizId}/social/comments`);
+  // Keep them for the badge.
+  COMMENTS = comments;
+  // Live for this business? Then say replies really go out.
+  const live = ['facebook', 'instagram'].filter((k) => isLivePlat(k));
+  // The notice at the top of the tab.
+  const banner = $('#commentsBanner');
+  // Live: green notice; otherwise the test-mode notice.
+  if (live.length) { banner.className = 'banner-note live'; banner.textContent = `Live on ${live.map((k) => STATUS.socialPlatforms[k].label).join(' and ')}: replies and DMs really go out. "Try a comment" is always just a test.`; } else { banner.className = 'banner-note test'; banner.textContent = 'Test mode: replies and DMs are recorded here, not sent. Try a comment below to see exactly what would happen.'; }
+  // Waiting only, unless "Show all" is ticked.
+  const shown = $('#cAll').checked ? comments : comments.filter((c) => c.status === 'review' || c.status === 'failed');
+  // Nothing to show: a friendly empty message.
+  $('#cList').replaceChildren(...(shown.length ? shown.map(commentCard) : [el('div', $('#cAll').checked ? 'No comments yet.' : 'All caught up: no comments waiting. Tick "Show all" to see answered ones.', 'empty')]));
+  // The rules list.
+  $('#rList').replaceChildren(...rules.map((r) => {
+    // One rule row.
+    const row = el('div', null, 'rule');
+    // Keyword, how often it was used, and a Delete button.
+    const top = el('div', null, 'chips');
+    // A Delete button.
+    const del = el('button', 'Delete', 'btn secondary small');
+    // Deleting asks first, then reloads.
+    del.addEventListener('click', async () => { if (!confirm(`Delete the ${r.keyword} rule?`)) return; try { await api(`/social/rules/${r.id}`, { method: 'DELETE' }); await loadComments(); } catch (err) { alert(err.message); } });
+    // The keyword chip, the use count and the button.
+    top.append(el('b', r.keyword), el('span', `used ${r.uses || 0}×`, 'muted'), del);
+    // The replies and the DM, as plain text.
+    row.append(top, el('div', `💬 ${r.replies.join('  ·  ')}`, 'muted'), el('div', `📩 ${r.dm}`, 'muted'));
+    // Hand back the row.
+    return row;
+  }));
+  // Update the tab badges.
+  paintToday();
+}
+
+// "Show all" redraws the list.
+$('#cAll').addEventListener('change', () => loadComments().catch(() => {}));
+
+// "Post test comment": send a pretend comment through the real steps.
+$('#tSend').addEventListener('click', async () => {
+  // The button and the message area.
+  const btn = $('#tSend'), msg = $('#tMsg');
+  // Lock the button while it works.
+  btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Working…';
+  try {
+    // Send the pretend comment.
+    const c = await api(`/businesses/${bizId}/social/comments/try`, { method: 'POST', body: JSON.stringify({ platform: $('#tPlatform').value, name: $('#tName').value, text: $('#tText').value }) });
+    // Say what happened.
+    msg.className = 'msg ok'; msg.textContent = c.rule ? `Keyword ${c.rule}: public reply and DM sent (test).` : c.status === 'spam' ? 'The AI marked it as spam: no reply.' : 'The AI suggested a reply: see it below.';
+    // Clear the comment box.
+    $('#tText').value = '';
+    // Show all, so the new comment is visible whatever its status.
+    $('#cAll').checked = true;
+    // Redraw.
+    await loadComments();
+  // Problem: show it in red.
+  } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
+  // Unlock the button.
+  finally { btn.disabled = false; }
+});
+
+// "Add rule": save a keyword rule.
+$('#rAdd').addEventListener('click', async () => {
+  // The message area.
+  const msg = $('#rMsg');
+  try {
+    // Send the keyword, replies (one per line) and DM.
+    await api(`/businesses/${bizId}/social/rules`, { method: 'POST', body: JSON.stringify({ keyword: $('#rKeyword').value, replies: $('#rReplies').value.split('\n'), dm: $('#rDm').value }) });
+    // Clear the form.
+    $('#rKeyword').value = ''; $('#rReplies').value = ''; $('#rDm').value = '';
+    // Confirm.
+    msg.className = 'msg ok'; msg.textContent = 'Rule added.';
+    // Redraw.
+    await loadComments();
+  // Problem: show it in red.
+  } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
+});
