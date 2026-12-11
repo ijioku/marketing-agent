@@ -10,6 +10,8 @@ let PLANS = [];
 let PUBLISHES = [];
 let COMMENTS = [];
 let RESULTS_30 = null;
+// Active business's masked OAuth connections (multi-client support).
+let CONNECTIONS = {};
 let RESULTS_DAYS = 30;
 let currentScreen = 'home';
 // Tracks whether Google Sign-In has finished initializing.
@@ -416,6 +418,7 @@ $('#demoResetBtn').addEventListener('click', async () => {
 async function refresh() {
   if (!bizId) return;
   await Promise.all([
+    loadConnections(),
     loadPublish(),
     loadPlans(),
     loadComments(),
@@ -569,7 +572,7 @@ $('#homeNewPost').addEventListener('click', () => {
 let nMedia = null;
 let nPreviewUrl = '';
 
-const isLivePlat = (key) => STATUS?.socialLive?.businessId === bizId && STATUS.socialLive.platforms.includes(key);
+const isLivePlat = (key) => Boolean(CONNECTIONS?.[key]?.connected) || (STATUS?.socialLive?.businessId === bizId && STATUS.socialLive.platforms.includes(key));
 const tickedPlatforms = () => $$('#nPlatforms input:checked').map((b) => b.value);
 
 // Draw platform checkboxes once per business.
@@ -1360,6 +1363,79 @@ $$('[data-days]').forEach((b) => b.addEventListener('click', () => {
   $$('[data-days]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   loadResults().catch((err) => alert(err.message));
 }));
+
+// ---------- Multi-client per-business OAuth connections ----------
+async function loadConnections() {
+  if (!bizId) return;
+  CONNECTIONS = await api(`/businesses/${bizId}/social/connections`);
+  const box = $('#connList');
+  if (!box) return;
+  const demo = ME?.role === 'demo';
+  const labels = { facebook: '🔵 Facebook Page', instagram: '📸 Instagram Business', youtube: '▶️ YouTube Shorts', tiktok: '🎵 TikTok' };
+  box.replaceChildren(...Object.entries(labels).map(([key, name]) => {
+    const c = CONNECTIONS[key] || { connected: false };
+    const row = el('div', null, 'list-row');
+    const top = el('div', null, 'chips');
+    top.style.justifyContent = 'space-between';
+    const left = el('div', null, 'chips');
+    left.append(el('b', name), el('span', c.connected ? `Connected (${c.label || 'Live'})` : 'Test mode', `chip ${c.connected ? 'done' : 'skipped'}`));
+    top.append(left);
+    if (c.connected && !demo) {
+      const dis = el('button', 'Disconnect', 'btn danger small');
+      dis.type = 'button';
+      dis.addEventListener('click', async () => {
+        if (!confirm(`Disconnect ${name}?`)) return;
+        await api(`/businesses/${bizId}/social/connections/${key}`, { method: 'DELETE' });
+        $('#nPlatforms').replaceChildren();
+        await loadConnections();
+        await loadPublish();
+        paintHome();
+      });
+      top.append(dis);
+    }
+    row.append(top);
+    return row;
+  }));
+  const saveBtn = $('#cnSaveBtn');
+  if (saveBtn) saveBtn.disabled = demo;
+}
+
+$('#cnPlat')?.addEventListener('change', () => {
+  const p = $('#cnPlat').value;
+  $('#cnIdLabel').textContent = p === 'facebook' ? 'Facebook Page ID' : p === 'instagram' ? 'Instagram Business ID' : p === 'youtube' ? 'YouTube Client ID' : 'TikTok Client Key (optional if using access token)';
+  $('#cnSecretLabel').textContent = p === 'youtube' ? 'YouTube Refresh Token' : p === 'tiktok' ? 'TikTok Access Token (or Refresh Token)' : 'Page / Instagram Access Token';
+  $('#cnExtraWrap').classList.toggle('hidden', p !== 'youtube' && p !== 'tiktok');
+});
+
+$('#connForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = $('#cnMsg');
+  const p = $('#cnPlat').value;
+  const idVal = $('#cnId').value.trim();
+  const secVal = $('#cnSecret').value.trim();
+  const extraVal = $('#cnExtra').value.trim();
+  const label = $('#cnLabel').value.trim();
+  const body = p === 'facebook' ? { pageId: idVal, token: secVal, label }
+    : p === 'instagram' ? { igId: idVal, token: secVal, label }
+    : p === 'youtube' ? { clientId: idVal, clientSecret: extraVal, refreshToken: secVal, label }
+    : extraVal ? { clientKey: idVal, clientSecret: extraVal, refreshToken: secVal, label } : { accessToken: secVal, label };
+  try {
+    await api(`/businesses/${bizId}/social/connections/${p}`, { method: 'POST', body: JSON.stringify(body) });
+    $('#cnId').value = '';
+    $('#cnSecret').value = '';
+    $('#cnExtra').value = '';
+    $('#cnLabel').value = '';
+    msg.className = 'msg ok';
+    msg.textContent = 'Connected ✓ This platform is now Live for this business.';
+    $('#nPlatforms').replaceChildren();
+    await loadConnections();
+    await loadPublish();
+    paintHome();
+  } catch (err) {
+    msg.className = 'msg err';
+    msg.textContent = err.message;
+  }
+});
 
 // ---------- SCREEN 6: BUSINESS SETUP, LOGINS & PASSWORD ----------
 const bizForm = $('#bizForm');

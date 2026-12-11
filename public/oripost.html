@@ -8,7 +8,7 @@
   <!-- Declare support for both light and dark browser UI before first paint. -->
   <meta name="color-scheme" content="light dark" />
   <!-- Page title and search engine description. -->
-  <title>Ori Post · Post once to Instagram, Facebook, TikTok and YouTube</title>
+  <title>OriPost · Post once to Instagram, Facebook, TikTok and YouTube</title>
   <meta name="description" content="Upload a photo or video once, tick your platforms and press Send, or schedule it. AI writes your captions and plans your week of posts. Built for Nigerian businesses." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="__APP_URL__/admin" />
@@ -69,7 +69,7 @@
   <div id="login">
     <!-- Sign-in top bar: logo, optional Install button, and theme switch. -->
     <header class="login-top">
-      <a class="brand" href="/admin"><img src="/oripost-icon.svg" alt="" /><span>Ori Post</span></a>
+      <a class="brand" href="/admin"><img src="/oripost-icon.svg" alt="" /><span>OriPost</span></a>
       <div class="login-top-right">
         <button type="button" class="btn secondary small hidden" data-install>Install app</button>
         <div class="theme-switch" data-theme-switch></div>
@@ -167,7 +167,17 @@
         </div>
 
         <div class="banner info">
-          <b>Zero-Knowledge Guarantee:</b> Passwords, emails, and usernames are generated and encrypted <b>only inside your browser</b> (Web Crypto PBKDF2 + AES-GCM). Ori Post's server and AI never see or store them. You finish SMS codes &amp; CAPTCHAs on each official site so accounts stay safe.
+          <b>Zero-Knowledge Guarantee:</b> Passwords, emails, and usernames are generated and encrypted <b>only inside your browser</b> (Web Crypto PBKDF2 + AES-GCM). OriPost's server and AI never see or store them. You finish SMS codes &amp; CAPTCHAs on each official site so accounts stay safe.
+        </div>
+
+        <!-- Live interactive Zero-Knowledge proof card for client demos. -->
+        <div class="card">
+          <h2>🛡️ Live Zero-Knowledge Proof (Show Your Clients)</h2>
+          <p class="muted">Run a live cryptographic self-test right now to prove OriPost's server and AI have <b>zero access</b> to any password, email, or username.</p>
+          <div class="row" style="margin-top:0">
+            <button type="button" class="btn small" id="zkProofBtn">Run Live Zero-Knowledge Test</button>
+          </div>
+          <div id="zkProofOut" class="hidden" style="margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--tint);font-size:13px;line-height:1.6"></div>
         </div>
 
         <div class="card">
@@ -241,7 +251,7 @@
   <div id="app" class="hidden">
     <!-- Desktop left sidebar navigation. -->
     <aside class="sidebar" aria-label="Primary navigation">
-      <div class="brand"><img src="/oripost-icon.svg" alt="" /><span>Ori Post</span></div>
+      <div class="brand"><img src="/oripost-icon.svg" alt="" /><span>OriPost</span></div>
       <!-- Admin-only business picker. -->
       <select id="bizSelect" class="hidden" aria-label="Business"></select>
 
@@ -264,7 +274,7 @@
 
     <!-- Mobile compact top bar (phones <= 820px). -->
     <header class="mobile-top">
-      <div class="brand"><img src="/oripost-icon.svg" alt="" /><span>Ori Post</span></div>
+      <div class="brand"><img src="/oripost-icon.svg" alt="" /><span>OriPost</span></div>
       <div class="mobile-top-actions">
         <button type="button" class="btn secondary small hidden" data-install>Install</button>
         <div class="theme-switch" data-theme-switch></div>
@@ -565,6 +575,46 @@
           </div>
         </div>
 
+        <!-- Connected social accounts (Multi-client OAuth — zero passwords stored). -->
+        <div class="card" id="connectionsCard">
+          <h2>Connected social accounts (Multi-Client)</h2>
+          <p class="muted">Each business connects its own Facebook Page, Instagram, YouTube, and TikTok via revocable OAuth tokens — <b>OriPost never asks for or stores passwords.</b></p>
+          <div id="connList"></div>
+          <form id="connForm" style="margin-top:12px">
+            <div class="grid2">
+              <div>
+                <label for="cnPlat">Platform</label>
+                <select id="cnPlat">
+                  <option value="facebook">Facebook Page</option>
+                  <option value="instagram">Instagram Business</option>
+                  <option value="youtube">YouTube Shorts</option>
+                  <option value="tiktok">TikTok</option>
+                </select>
+              </div>
+              <div>
+                <label for="cnLabel">Account label <small>(optional)</small></label>
+                <input id="cnLabel" placeholder="e.g. @lagoonbreeze" />
+              </div>
+              <div>
+                <label for="cnId" id="cnIdLabel">Facebook Page ID</label>
+                <input id="cnId" placeholder="e.g. 1234567890" />
+              </div>
+              <div>
+                <label for="cnSecret" id="cnSecretLabel">Access Token / Refresh Token</label>
+                <input id="cnSecret" type="password" autocomplete="off" placeholder="Paste OAuth token (never your password)" />
+              </div>
+              <div id="cnExtraWrap" class="hidden">
+                <label for="cnExtra">Client Secret (YouTube / TikTok OAuth)</label>
+                <input id="cnExtra" type="password" autocomplete="off" placeholder="OAuth client secret" />
+              </div>
+            </div>
+            <div class="row">
+              <button type="submit" class="btn small" id="cnSaveBtn">Connect account</button>
+              <span id="cnMsg" class="msg" role="status"></span>
+            </div>
+          </form>
+        </div>
+
         <!-- Admin-only owner logins manager. -->
         <div class="card hidden" id="loginsCard">
           <h2>Owner logins</h2>
@@ -640,7 +690,17 @@
         </div>
 
         <div class="banner info">
-          <b>Zero-Knowledge Guarantee:</b> Passwords, emails, and usernames are generated and encrypted <b>only inside your browser</b> (Web Crypto PBKDF2 + AES-GCM). Ori Post's server and AI never see or store them. You finish SMS codes &amp; CAPTCHAs on each official site so accounts stay safe.
+          <b>Zero-Knowledge Guarantee:</b> Passwords, emails, and usernames are generated and encrypted <b>only inside your browser</b> (Web Crypto PBKDF2 + AES-GCM). OriPost's server and AI never see or store them. You finish SMS codes &amp; CAPTCHAs on each official site so accounts stay safe.
+        </div>
+
+        <!-- Live interactive Zero-Knowledge proof card for client demos. -->
+        <div class="card">
+          <h2>🛡️ Live Zero-Knowledge Proof (Show Your Clients)</h2>
+          <p class="muted">Run a live cryptographic self-test right now to prove OriPost's server and AI have <b>zero access</b> to any password, email, or username.</p>
+          <div class="row" style="margin-top:0">
+            <button type="button" class="btn small" id="zkProofBtn">Run Live Zero-Knowledge Test</button>
+          </div>
+          <div id="zkProofOut" class="hidden" style="margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--tint);font-size:13px;line-height:1.6"></div>
         </div>
 
         <div class="card">

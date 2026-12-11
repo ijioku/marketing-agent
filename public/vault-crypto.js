@@ -8,7 +8,7 @@ export const PBKDF2_ITERATIONS = 310_000;
 // Official sign-up pages and bio limits for each supported platform.
 export const SETUP_PLATFORMS = [
   { id: 'instagram', name: 'Instagram', icon: '📸', bioMax: 150, signupUrl: 'https://www.instagram.com/accounts/emailsignup/', tip: 'After sign-up: Settings → Account type → Switch to Professional account.' },
-  { id: 'facebook', name: 'Facebook Page', icon: '🔵', bioMax: 255, signupUrl: 'https://www.facebook.com/pages/create/', tip: 'Link your Instagram Professional account under Page Settings → Linked accounts.' },
+  { id: 'facebook', name: 'Facebook', icon: '🔵', bioMax: 255, signupUrl: 'https://www.facebook.com/reg/', tip: 'After creating your Facebook account, create your Business Page at facebook.com/pages/create and link Instagram.' },
   { id: 'tiktok', name: 'TikTok', icon: '🎵', bioMax: 80, signupUrl: 'https://www.tiktok.com/signup', tip: 'Keep your handle identical to Instagram so customers find you fast.' },
   { id: 'youtube', name: 'YouTube / Google', icon: '▶️', bioMax: 1000, signupUrl: 'https://accounts.google.com/signup', tip: 'Create a Brand Account under YouTube Studio so your channel is separate from personal Gmail.' },
   { id: 'whatsapp', name: 'WhatsApp Business', icon: '🟢', bioMax: 139, signupUrl: 'https://business.whatsapp.com/', tip: 'Add your business hours, catalogue prices, and away message.' },

@@ -29,6 +29,8 @@ import { createWeekPlan, listWeekPlans, getWeekPlan, getPost, updatePost, approv
 import { saveMedia, MAX_VIDEO_BYTES, storageMode } from './lib/media.js';
 // Send, list, look up and cancel posts; the scheduler; live platform summary; and the platform list.
 import { createPublish, listPublish, getPublish, cancelPublish, runDuePosts, platformInfo, allLiveSummary } from './lib/publisher.js';
+// Per-business OAuth connections for multi-client posting (zero passwords stored).
+import { listConnections, saveConnection, deleteConnection } from './lib/social-connections.js';
 // Ori Post comment replies and keyword-to-DM rules.
 import { extractComments, businessForAccount, receiveComment, listComments, getComment, approveComment, skipComment, redraftComment, listRules, addRule, getRule, deleteRule } from './lib/comments.js';
 // Ori Post Results: posts sent, comments and DMs answered, time saved.
@@ -1373,6 +1375,11 @@ admin.post('/businesses/:id/social/publish', async (req, res) => {
 });
 // Cancel a scheduled post.
 admin.post('/social/publish/:pubId/cancel', ownPublish, handle((req) => cancelPublish(req.params.pubId)));
+
+// Multi-client per-business OAuth connections (masked status only; never returns raw tokens).
+admin.get('/businesses/:id/social/connections', withBiz((biz) => listConnections(biz.id)));
+admin.post('/businesses/:id/social/connections/:platform', noDemo, withBiz((biz, req) => saveConnection(biz.id, req.params.platform, req.body || {})));
+admin.delete('/businesses/:id/social/connections/:platform', noDemo, withBiz((biz, req) => ({ ok: deleteConnection(biz.id, req.params.platform) })));
 
 // Attach all the dashboard routes under /api/admin.
 app.use('/api/admin', admin);
