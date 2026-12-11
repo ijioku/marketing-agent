@@ -33,6 +33,8 @@ import { createPublish, listPublish, getPublish, cancelPublish, runDuePosts, pla
 import { liveSummary } from './lib/meta-publish.js';
 // Orikella Social comment replies and keyword-to-DM rules.
 import { extractComments, businessForAccount, receiveComment, listComments, getComment, approveComment, skipComment, redraftComment, listRules, addRule, getRule, deleteRule } from './lib/comments.js';
+// Orikella Social Results: posts sent, comments and DMs answered, time saved.
+import { socialResults } from './lib/results.js';
 // Orikella Social mode (APP_MODE=social): the same app as its own social media product.
 import { SOCIAL_APP, socialHtml, socialManifest, brand } from './lib/social-app.js';
 // Security helpers: password checks, login lockout, sessions (cookies), rate limits and safety headers.
@@ -1361,6 +1363,8 @@ admin.post('/businesses/:id/social/caption', async (req, res) => {
 });
 // All posts of a business (sent, scheduled, cancelled), newest first.
 admin.get('/businesses/:id/social/publish', withBiz((biz) => listPublish(biz.id)));
+// The Results page numbers for the last 7, 30 or 90 days (?days=30).
+admin.get('/businesses/:id/social/results', withBiz((biz, req) => socialResults(biz.id, req.query.days)));
 // Send a post now, or schedule it, to the ticked platforms.
 admin.post('/businesses/:id/social/publish', async (req, res) => {
   try {

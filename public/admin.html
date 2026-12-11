@@ -188,7 +188,7 @@
     /* Everything else sits above the dots. */
     .login-top, .login-main, .login-foot { position: relative; z-index: 1; }
     /* Orikella Social mode: only the Social posts and Business setup tabs are shown. */
-    html[data-app="social"] #tabs button:not([data-tab="social"]):not([data-tab="comments"]):not([data-tab="chats"]):not([data-tab="setup"]) { display: none; }
+    html[data-app="social"] #tabs button:not([data-tab="social"]):not([data-tab="comments"]):not([data-tab="chats"]):not([data-tab="results"]):not([data-tab="setup"]) { display: none; }
     /* The comment's own text, in a soft quote box. */
     .post .said { background: color-mix(in srgb, var(--dusk) 8%, transparent); border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; overflow-wrap: anywhere; }
     /* A reply or DM that already went out. */
@@ -350,6 +350,32 @@
     .stat b { display: block; font-size: 40px; line-height: 1.1; font-weight: 650; letter-spacing: -0.04em; }
     /* Its label. */
     .stat span { color: var(--slate); font-size: 14px; }
+
+    /* ---------- Results tab ---------- */
+    /* The 7 / 30 / 90 days switch. */
+    .period { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--raised); box-shadow: var(--shadow); }
+    /* Each period button: a fixed tap size. */
+    .period button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    /* The chosen period stands out. */
+    .period button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+    /* Two cards side by side on wide screens, stacked on phones. */
+    .results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+    /* The posts-per-week bar chart. */
+    .bars { display: flex; align-items: flex-end; gap: 10px; height: 140px; margin: 14px 0 6px; }
+    /* One week: its bar with the number above and the date below. */
+    .bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; font-size: 13px; color: var(--slate); }
+    /* The bar itself grows up from the bottom. */
+    .bar i { display: block; width: 100%; max-width: 46px; min-height: 4px; border-radius: 10px 10px 4px 4px; background: linear-gradient(180deg, var(--dusk), var(--lagoon)); transform-origin: bottom; animation: barGrow .7s cubic-bezier(.2,.8,.2,1) both; }
+    /* The grow-up animation. */
+    @keyframes barGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+    /* A label + number row in the breakdown lists. */
+    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--hair); }
+    /* The first row has no line above it. */
+    .kv:first-of-type { border-top: 0; }
+    /* The number on the right. */
+    .kv b { font-variant-numeric: tabular-nums; }
+    /* No animation for people who asked for less motion. */
+    @media (prefers-reduced-motion: reduce) { .bar i { animation: none; } }
 
     /* Tables become cards on phones */
     /* Tables scroll sideways if needed. */
@@ -721,6 +747,7 @@
         <!-- The Comments tab (replies to comments + keyword-to-DM rules), with a count of comments waiting for review. -->
         <button data-tab="comments">Comments<span class="count hidden" id="commentsCount"></span></button>
         <button data-tab="chats">Conversations</button>
+        <button data-tab="results">Results</button>
         <button data-tab="contacts">Contacts</button>
         <button data-tab="grow">Quick message</button>
         <button data-tab="setup">Business setup</button>
@@ -820,6 +847,49 @@
           <!-- The Add button and a status message. -->
           <div class="row"><button class="btn secondary" id="rAdd" type="button">Add rule</button><span id="rMsg" class="msg" role="status"></span></div>
         </div>
+      </section>
+
+      <!-- RESULTS (Orikella Social): what the assistant did for the business, for owners and client demos. -->
+      <section data-panel="results" class="hidden">
+        <!-- Title and the period switch. -->
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px">
+          <h2 style="margin:0">Your results</h2>
+          <div class="period" role="group" aria-label="Period">
+            <button type="button" data-days="7" aria-pressed="false">7 days</button>
+            <button type="button" data-days="30" aria-pressed="true">30 days</button>
+            <button type="button" data-days="90" aria-pressed="false">90 days</button>
+          </div>
+        </div>
+        <!-- Test-mode note (changed by the script when this business is live). -->
+        <div class="banner-note test hidden" id="resultsBanner"></div>
+        <!-- The four big numbers. -->
+        <div class="summary lift">
+          <div class="summary-inner">
+            <div class="stat"><b id="rsPosts">0</b><span id="rsPostsLabel">Posts published</span></div>
+            <div class="stat"><b id="rsComments">0</b><span>Comments answered</span></div>
+            <div class="stat"><b id="rsDms">0</b><span>DMs answered</span></div>
+            <div class="stat"><b id="rsHours">0</b><span>Hours saved (estimate)</span></div>
+          </div>
+        </div>
+        <div class="results-grid">
+          <!-- POSTING: posts per week, consistency, platforms. -->
+          <div class="card">
+            <h2>Posting</h2>
+            <p class="muted" id="rsConsistency"></p>
+            <!-- Posts per week (bars drawn by the script). -->
+            <div class="bars" id="rsBars" aria-label="Posts per week"></div>
+            <!-- Per-platform breakdown. -->
+            <div id="rsPlatforms"></div>
+          </div>
+          <!-- COMMENTS & DMs: who answered, how fast, best keywords. -->
+          <div class="card">
+            <h2>Comments &amp; DMs</h2>
+            <p class="muted" id="rsSpeed"></p>
+            <div id="rsReplies"></div>
+          </div>
+        </div>
+        <!-- How the time saved is worked out, so nobody thinks it's made up. -->
+        <p class="muted" id="rsHow" style="font-size:13px"></p>
       </section>
 
       <!-- CONVERSATIONS -->

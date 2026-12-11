@@ -525,7 +525,7 @@ async function refresh() {
   // No business: nothing to load.
   if (!bizId) return;
   // Inquiries, chats, profile, contacts, campaigns and logins, all at the same time.
-  await Promise.all([loadLeads(), loadConvos(), loadSetup(), loadContacts(), loadCampaigns(), loadLogins(), loadPlans(), loadPublish(), loadComments()]);
+  await Promise.all([loadLeads(), loadConvos(), loadSetup(), loadContacts(), loadCampaigns(), loadLogins(), loadPlans(), loadPublish(), loadComments(), loadResults()]);
   // Show the campaign list (not an opened campaign).
   closeCampaign();
   // Show the week plan list (not an opened plan).
@@ -592,6 +592,8 @@ $('#tabs').addEventListener('click', (e) => {
   document.querySelectorAll('[data-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== tab));
   // inquiries and chats are refreshed so they're always current.
   if (tab === 'leads' || tab === 'chats') refresh();
+  // Results are recounted each time the tab is opened.
+  if (tab === 'results') loadResults().catch(() => {});
 });
 
 // ---------- Leads ----------
@@ -2012,3 +2014,89 @@ $('#rAdd').addEventListener('click', async () => {
   // Problem: show it in red.
   } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
 });
+
+// ---------- Results (Orikella Social) ----------
+// The period shown on the Results tab (7, 30 or 90 days).
+let RESULTS_DAYS = 30;
+// Friendly names for the DM channels.
+const DM_LABELS = { instagram: 'Instagram DMs', messenger: 'Facebook Messenger', whatsapp: 'WhatsApp' };
+// Turn minutes into "under a minute", "12 min" or "3 h".
+const replyTime = (m) => (m == null ? '' : m < 1 ? 'under a minute' : m < 60 ? `${Math.round(m)} min` : `${Math.round(m / 60)} h`);
+// One "label ... number" row.
+const kv = (label, value) => { const row = el('div', null, 'kv'); row.append(el('span', label), el('b', String(value))); return row; };
+
+// Load and draw the Results tab.
+async function loadResults() {
+  // Nothing to do until a business is picked.
+  if (!bizId) return;
+  // Ask the server for this period's numbers.
+  const r = await api(`/businesses/${bizId}/social/results?days=${RESULTS_DAYS}`);
+  // Test mode: say these are what WOULD have gone out.
+  const banner = $('#resultsBanner');
+  // Show the note only in test mode.
+  banner.classList.toggle('hidden', r.live);
+  // The note's text.
+  banner.textContent = 'Test mode: these numbers show what would have gone out. Nothing was really posted or sent yet.';
+  // The four big numbers.
+  $('#rsPosts').textContent = r.posts.platformPosts;
+  // Explain the posts number: one post to 4 platforms counts as 4.
+  $('#rsPostsLabel').textContent = `Posts published (${r.posts.sent} ${r.posts.sent === 1 ? 'upload' : 'uploads'})`;
+  // Comments answered automatically or by the owner.
+  $('#rsComments').textContent = r.comments.auto + r.comments.approved;
+  // DM replies, from the assistant plus keyword DMs.
+  $('#rsDms').textContent = r.dms.replies + r.comments.keywordDms;
+  // Hours saved.
+  $('#rsHours').textContent = r.hoursSaved;
+  // How consistent the posting was.
+  $('#rsConsistency').textContent = `Posted on ${r.posts.daysPosted} of the last ${r.days} days.${r.posts.scheduled ? ` ${r.posts.scheduled} more ${r.posts.scheduled === 1 ? 'post is' : 'posts are'} scheduled.` : ''}`;
+  // The tallest week sets the bar scale.
+  const most = Math.max(1, ...r.posts.weeks.map((w) => w.posts));
+  // One bar per week.
+  $('#rsBars').replaceChildren(...r.posts.weeks.map((w) => {
+    // The column.
+    const col = el('div', null, 'bar');
+    // The bar, as tall as its share of the busiest week.
+    const bar = el('i'); bar.style.height = `${(w.posts / most) * 100}%`;
+    // The number on top, the bar, and the week's start date below.
+    col.append(el('span', String(w.posts)), bar, el('span', new Date(w.start).toLocaleDateString([], { day: 'numeric', month: 'short' })));
+    // Hand back the column.
+    return col;
+  }));
+  // Per-platform rows, busiest first ("12 · 3 live" when some were really posted).
+  const plats = Object.entries(r.posts.byPlatform).sort((a, b) => (b[1].live + b[1].test) - (a[1].live + a[1].test));
+  // Draw them, or say nothing was sent yet.
+  $('#rsPlatforms').replaceChildren(...(plats.length ? plats.map(([k, c]) => kv(STATUS?.socialPlatforms?.[k]?.label || k, c.live ? `${c.live + c.test} · ${c.live} live` : c.live + c.test)) : [el('div', 'Nothing sent in this period yet. Send a post from Social posts.', 'empty')]));
+  // How fast comments were answered.
+  $('#rsSpeed').textContent = r.comments.medianReplyMinutes == null ? 'No comments answered in this period yet.' : `Comments answered in ${replyTime(r.comments.medianReplyMinutes)} on average.`;
+  // The comment and DM breakdown.
+  const rows = [
+    // Comments in the period.
+    kv('Comments received', r.comments.received),
+    // Answered by keyword rules.
+    kv('Answered automatically (keywords)', r.comments.auto),
+    // Answered with an approved AI reply.
+    kv('Answered by you (AI draft)', r.comments.approved),
+    // Waiting.
+    kv('Waiting for your reply', r.comments.waiting),
+    // Keyword DMs.
+    kv('Keyword DMs sent', r.comments.keywordDms),
+  ];
+  // Each DM channel that had conversations.
+  for (const [ch, n] of Object.entries(r.dms.byChannel)) if (n) rows.push(kv(`People who messaged on ${DM_LABELS[ch] || ch}`, n));
+  // The best keyword rules.
+  for (const t of r.comments.topRules) rows.push(kv(`Keyword "${t.keyword}" used`, `${t.uses}×`));
+  // Draw the rows.
+  $('#rsReplies').replaceChildren(...rows);
+  // How the hours saved were worked out.
+  $('#rsHow').textContent = 'Hours saved is an estimate: 4 minutes for each post on each platform, 2 minutes for each comment or DM reply, and 3 minutes for each keyword DM.';
+}
+
+// The 7 / 30 / 90 days switch.
+document.querySelectorAll('.period button').forEach((b) => b.addEventListener('click', () => {
+  // Remember the chosen period.
+  RESULTS_DAYS = Number(b.dataset.days);
+  // Highlight it.
+  document.querySelectorAll('.period button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  // Recount.
+  loadResults().catch((err) => alert(err.message));
+}));
