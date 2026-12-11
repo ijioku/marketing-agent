@@ -2,10 +2,10 @@
 // It caches only the app shell (page, icon). Customer data and API calls are
 // NEVER cached: they always come fresh from the server, so nothing private is
 // left on the phone and you never see stale numbers.
-// The cache's name (change the number to throw away old cached files).
-const CACHE = 'ma-shell-v10';
-// The files kept for offline use (the dashboard's scripts now live in their own files, so cache them too).
-const SHELL = ['/admin', '/admin.js', '/theme-init.js', '/motion.js', '/icon.svg', '/manifest.webmanifest'];
+// The cache's name (bumped to v12 for Ori Post's new logo icon).
+const CACHE = 'ma-shell-v12';
+// The files kept for offline use (includes both Marketing Agent and Ori Post shell assets).
+const SHELL = ['/admin', '/admin.js', '/oripost.css', '/oripost.js', '/oripost-icon.svg', '/theme-init.js', '/motion.js', '/icon.svg', '/manifest.webmanifest'];
 
 // When the app is installed:
 self.addEventListener('install', (e) => {

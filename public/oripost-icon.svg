@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <!-- Calm Breeze sea-blue gradient background matching the primary button. -->
+    <linearGradient id="opBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16a3b4"/>
+      <stop offset="1" stop-color="#2f7ff0"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded app-icon squircle. -->
+  <rect width="512" height="512" rx="112" fill="url(#opBg)"/>
+  <!-- Soft frosted social-post card behind the send arrow. -->
+  <rect x="88" y="160" width="224" height="248" rx="44" fill="#ffffff" fill-opacity="0.2" stroke="#ffffff" stroke-opacity="0.48" stroke-width="10"/>
+  <!-- Two clean caption lines inside the post card. -->
+  <rect x="124" y="318" width="116" height="18" rx="9" fill="#ffffff" fill-opacity="0.72"/>
+  <rect x="124" y="352" width="76" height="18" rx="9" fill="#ffffff" fill-opacity="0.48"/>
+  <!-- Bold paper-plane send mark launching from the post card (rounded corners). -->
+  <path d="M414 112 L132 232 L252 274 L294 394 Z" fill="#ffffff" stroke="#ffffff" stroke-width="16" stroke-linejoin="round"/>
+  <!-- Soft sea-tint lower wing to give crisp 3D paper-plane depth. -->
+  <path d="M414 112 L252 274 L294 394 Z" fill="#d4eff9"/>
+  <!-- Clean centre fold line pointing toward the tip. -->
+  <path d="M406 120 L252 274" stroke="#1e8fd5" stroke-width="12" stroke-linecap="round" stroke-opacity="0.45"/>
+</svg>

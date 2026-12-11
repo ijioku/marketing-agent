@@ -36,3 +36,34 @@ test('the home-screen app and other pages are renamed', () => {
   // Privacy and terms pages get the new name.
   assert.equal(brand('Privacy policy · Marketing Agent'), 'Privacy policy · Ori Post');
 });
+
+// Test: Ori Post's standalone Calm Breeze screens, palette, and CSP rules are intact.
+test('Ori Post Calm Breeze screens have all 5 views, approved colours, and no inline scripts', () => {
+  // Read Ori Post's own HTML and CSS files.
+  const oriHtml = fs.readFileSync(new URL('../public/oripost.html', import.meta.url), 'utf8');
+  const oriCss = fs.readFileSync(new URL('../public/oripost.css', import.meta.url), 'utf8');
+  // Page uses Ori Post assets, its own post-and-send logo, and social app mode.
+  assert.match(oriHtml, /<html lang="en" data-app="social">/);
+  assert.match(oriHtml, /href="\/oripost\.css"/);
+  assert.match(oriHtml, /src="\/oripost\.js"/);
+  assert.match(oriHtml, /src="\/oripost-icon\.svg"/);
+  assert.ok(!oriHtml.includes('Marketing Agent'));
+  // All 5 main screens plus Business setup are present.
+  for (const panel of ['home', 'post', 'inbox', 'calendar', 'results', 'setup']) {
+    assert.ok(oriHtml.includes(`data-panel="${panel}"`), `missing panel ${panel}`);
+  }
+  // Install app button and PWA update bar are kept.
+  assert.ok(oriHtml.includes('data-install'));
+  assert.ok(oriHtml.includes('id="updateBar"'));
+  // Strict CSP: no inline executable <script> blocks (only JSON-LD and external src scripts).
+  const scripts = [...oriHtml.matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1]);
+  for (const attrs of scripts) {
+    assert.ok(attrs.includes('src=') || attrs.includes('application/ld+json'), `unexpected inline script: <script${attrs}>`);
+  }
+  // Approved Calm Breeze light & dark palette tokens are present.
+  for (const hex of ['#f7f4ee', '#fffdf9', '#16a3b4', '#2f7ff0', '#eaf5f7', '#fff1ec', '#8a3b25', '#0d1620', '#142230', '#1b2d3d', '#1bb3c4', '#4a8ff5', '#3a2620', '#ffb59f']) {
+    assert.ok(oriCss.includes(hex), `missing Calm Breeze colour ${hex}`);
+  }
+  // Motion respects prefers-reduced-motion.
+  assert.ok(oriCss.includes('prefers-reduced-motion'));
+});

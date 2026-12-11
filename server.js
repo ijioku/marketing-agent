@@ -35,8 +35,8 @@ import { liveSummary } from './lib/meta-publish.js';
 import { extractComments, businessForAccount, receiveComment, listComments, getComment, approveComment, skipComment, redraftComment, listRules, addRule, getRule, deleteRule } from './lib/comments.js';
 // Ori Post Results: posts sent, comments and DMs answered, time saved.
 import { socialResults } from './lib/results.js';
-// Ori Post mode (APP_MODE=social): the same app as its own social media product.
-import { SOCIAL_APP, socialHtml, socialManifest, brand } from './lib/social-app.js';
+// Ori Post mode (APP_MODE=social): serves Ori Post's own Calm Breeze screens and manifest.
+import { SOCIAL_APP, socialManifest, brand } from './lib/social-app.js';
 // Security helpers: password checks, login lockout, sessions (cookies), rate limits and safety headers.
 import {
   safeEqual,
@@ -513,10 +513,8 @@ ${isPreview ? '<a class="btn" href="/admin#leads" style="background:transparent;
 
 // The sign-in page carries search and link-preview tags that need the site's full address
 // (WhatsApp and Google ignore relative links), so the server fills in __APP_URL__.
-// Read admin.html once when the server starts and fill in the real site address.
-const adminHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'admin.html'), 'utf8').replaceAll('__APP_URL__', APP_URL);
-// The page actually sent: the Ori Post version in social mode, otherwise the Marketing Agent one.
-const pageHtml = SOCIAL_APP ? socialHtml(adminHtml) : adminHtml;
+// Read the dashboard HTML once at startup: Ori Post gets its own Calm Breeze page; Marketing Agent stays untouched.
+const pageHtml = fs.readFileSync(path.join(PUBLIC_DIR, SOCIAL_APP ? 'oripost.html' : 'admin.html'), 'utf8').replaceAll('__APP_URL__', APP_URL);
 // Old address /admin.html permanently redirects to /admin.
 app.get('/admin.html', (req, res) => res.redirect(301, '/admin'));
 

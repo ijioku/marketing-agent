@@ -1,0 +1,584 @@
+<!doctype html>
+<!-- oripost.html: Ori Post ("Calm Breeze") sign-in and dashboard screens, served when APP_MODE=social. -->
+<html lang="en" data-app="social">
+<head>
+  <!-- Text encoding and responsive mobile viewport with notch safe-area support. -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- Declare support for both light and dark browser UI before first paint. -->
+  <meta name="color-scheme" content="light dark" />
+  <!-- Page title and search engine description. -->
+  <title>Ori Post · Post once to Instagram, Facebook, TikTok and YouTube</title>
+  <meta name="description" content="Upload a photo or video once, tick your platforms and press Send, or schedule it. AI writes your captions and plans your week of posts. Built for Nigerian businesses." />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <link rel="canonical" href="__APP_URL__/admin" />
+  <!-- Link previews for WhatsApp, Facebook, X and iMessage. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Ori Post" />
+  <meta property="og:locale" content="en_NG" />
+  <meta property="og:url" content="__APP_URL__/admin" />
+  <meta property="og:title" content="Ori Post: post once, everywhere" />
+  <meta property="og:description" content="One upload, every platform, on schedule. AI writes the captions. Try the live demo, no sign-up needed." />
+  <meta property="og:image" content="__APP_URL__/og.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Ori Post: one post sent to every platform" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Ori Post",
+    "url": "__APP_URL__/admin",
+    "image": {
+      "@type": "ImageObject",
+      "url": "__APP_URL__/og.png",
+      "width": 1200,
+      "height": 630,
+      "caption": "Ori Post: one post sent to every platform"
+    },
+    "screenshot": "__APP_URL__/og.png",
+    "logo": "__APP_URL__/icon-512.png",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web, Android, iOS",
+    "description": "Social media manager that posts one upload to Instagram, Facebook, TikTok and YouTube, schedules posts and writes captions with AI.",
+    "areaServed": { "@type": "Country", "name": "Nigeria" },
+    "inLanguage": "en-NG"
+  }
+  </script>
+  <!-- Installable app (PWA) manifest, icons and status bar colours. -->
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/oripost-icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0d1620" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Ori Post" />
+  <!-- Bricolage Grotesque web font. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" />
+  <!-- Apply saved theme before first paint (external script to satisfy strict CSP). -->
+  <script src="/theme-init.js"></script>
+  <!-- Calm Breeze stylesheet. -->
+  <link rel="stylesheet" href="/oripost.css" />
+</head>
+<body>
+  <!-- ================= SIGN IN ================= -->
+  <div id="login">
+    <!-- Sign-in top bar: logo, optional Install button, and theme switch. -->
+    <header class="login-top">
+      <a class="brand" href="/admin"><img src="/oripost-icon.svg" alt="" /><span>Ori Post</span></a>
+      <div class="login-top-right">
+        <button type="button" class="btn secondary small hidden" data-install>Install app</button>
+        <div class="theme-switch" data-theme-switch></div>
+      </div>
+    </header>
+
+    <!-- Main sign-in content: pitch + card on left, Calm Breeze preview on right. -->
+    <main class="login-main">
+      <div>
+        <h1 class="hero-title">Post once. Everywhere.</h1>
+        <p class="hero-lede">Upload your photo or video once, tick Instagram, Facebook, TikTok and YouTube, and press Send or pick a time. AI writes your captions, plans your week, replies to comments and answers DMs. You just approve.</p>
+
+        <!-- Sign-in / Forgot password / Reset password card. -->
+        <div class="login-card">
+          <!-- View 1: Sign in. -->
+          <section id="viewSignin">
+            <h2>Sign in</h2>
+            <div id="googleWrap" class="hidden">
+              <div id="googleBtn"></div>
+              <div class="or">or with email</div>
+            </div>
+            <form id="loginForm">
+              <label for="user">Email</label>
+              <input id="user" type="text" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@business.com" />
+              <div class="label-row">
+                <label for="pw">Password</label>
+                <button type="button" class="link-quiet" id="forgotLink">Forgot password?</button>
+              </div>
+              <div class="pw-wrap">
+                <input id="pw" type="password" autocomplete="current-password" required />
+                <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+              <div class="row"><button class="btn" id="loginBtn">Sign in</button></div>
+              <div id="loginErr" class="msg err" role="alert"></div>
+            </form>
+            <div class="or">New here?</div>
+            <button type="button" class="btn secondary" id="demoBtn">Try the demo</button>
+            <p class="demo-note">Opens a sample hotel's social media dashboard. Plan a week, write a caption, send or schedule a post: nothing is really posted, and it resets itself.</p>
+          </section>
+
+          <!-- View 2: Forgot password. -->
+          <section id="viewForgot" class="hidden">
+            <h2>Reset your password</h2>
+            <p class="muted">Enter the email you sign in with. We'll email you a link to choose a new password.</p>
+            <form id="forgotForm">
+              <label for="forgotEmail">Email</label>
+              <input id="forgotEmail" type="email" autocomplete="username" required placeholder="you@business.com" />
+              <div class="row"><button class="btn" id="forgotBtn">Send reset link</button></div>
+              <div id="forgotMsg" class="msg" role="status"></div>
+            </form>
+            <p class="muted" style="font-size:13px;margin-top:14px">Main admin? Your password is the ADMIN_PASSWORD in the server settings.</p>
+            <button type="button" class="link-quiet" data-view="signin">Back to sign in</button>
+          </section>
+
+          <!-- View 3: Reset password from emailed token. -->
+          <section id="viewReset" class="hidden">
+            <h2>Choose a new password</h2>
+            <form id="resetForm">
+              <label for="newPw">New password <small>(8+ characters)</small></label>
+              <input id="newPw" type="password" autocomplete="new-password" minlength="8" required />
+              <label for="newPw2">Type it again</label>
+              <input id="newPw2" type="password" autocomplete="new-password" minlength="8" required />
+              <div class="row"><button class="btn" id="resetBtn">Save new password</button></div>
+              <div id="resetMsg" class="msg" role="status"></div>
+            </form>
+            <button type="button" class="link-quiet" data-view="signin" style="margin-top:14px">Back to sign in</button>
+          </section>
+        </div>
+      </div>
+
+      <!-- Right-side Calm Breeze preview card (decorative). -->
+      <aside class="login-preview" aria-hidden="true">
+        <div class="lp-top">
+          <span>Good morning ☀️</span>
+          <span class="lp-pill">Calm Breeze</span>
+        </div>
+        <div class="lp-biz">Lagoon Breeze</div>
+        <div class="lp-cta">＋ New post</div>
+        <div class="lp-item coral">💬 <b>2 comments</b> need a reply →</div>
+        <div class="lp-item">🗓️ Next post tomorrow at <b>6:00 pm</b></div>
+        <div class="lp-item">✅ <b>26 posts</b> this month · 2 hrs saved</div>
+        <div class="lp-nav">
+          <div class="on">🏠<br />Home</div>
+          <div>✏️<br />Post</div>
+          <div>💬<br />Inbox</div>
+          <div>🗓️<br />Calendar</div>
+          <div>📈<br />Results</div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Sign-in footer with Privacy and Terms links. -->
+    <footer class="login-foot">
+      Made in Lagos for brands, restaurants, salons and every business that lives on social media.
+      <nav><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    </footer>
+  </div>
+
+  <!-- ================= DASHBOARD ================= -->
+  <div id="app" class="hidden">
+    <!-- Desktop left sidebar navigation. -->
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand"><img src="/oripost-icon.svg" alt="" /><span>Ori Post</span></div>
+      <!-- Admin-only business picker. -->
+      <select id="bizSelect" class="hidden" aria-label="Business"></select>
+
+      <nav class="side-nav" id="sideNav">
+        <button type="button" class="nav-item active" data-screen="home"><span class="ico">🏠</span><span>Home</span></button>
+        <button type="button" class="nav-item" data-screen="post"><span class="ico">✏️</span><span>Post</span><span class="badge hidden" data-badge="post"></span></button>
+        <button type="button" class="nav-item" data-screen="inbox"><span class="ico">💬</span><span>Inbox</span><span class="badge hidden" data-badge="inbox"></span></button>
+        <button type="button" class="nav-item" data-screen="calendar"><span class="ico">🗓️</span><span>Calendar</span></button>
+        <button type="button" class="nav-item" data-screen="results"><span class="ico">📈</span><span>Results</span></button>
+      </nav>
+
+      <div class="side-foot">
+        <button type="button" class="nav-item" data-screen="setup"><span class="ico">⚙️</span><span>Business setup</span></button>
+        <button type="button" class="btn secondary small hidden" data-install>Install app</button>
+        <div class="theme-switch" data-theme-switch></div>
+        <button type="button" class="btn secondary small" id="logoutBtn">Sign out</button>
+      </div>
+    </aside>
+
+    <!-- Mobile compact top bar (phones <= 820px). -->
+    <header class="mobile-top">
+      <div class="brand"><img src="/oripost-icon.svg" alt="" /><span>Ori Post</span></div>
+      <div class="mobile-top-actions">
+        <button type="button" class="btn secondary small hidden" data-install>Install</button>
+        <div class="theme-switch" data-theme-switch></div>
+        <button type="button" class="icon-btn" data-screen="setup" aria-label="Business setup">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Main scrollable workspace for the active screen. -->
+    <main class="workspace">
+      <!-- Mobile admin business selector (shown only to main admin on phones). -->
+      <div id="mobileBizWrap" class="hidden" style="margin-bottom:14px">
+        <select id="bizSelectMobile" aria-label="Business"></select>
+      </div>
+
+      <!-- Demo notice with one-click Start over button. -->
+      <div id="demoBanner" class="banner live hidden">
+        You're exploring a sample hotel's social media. Plan a week, upload a photo, send or schedule a post: nothing is really posted. Press Start over any time to begin again.
+        <div class="demo-actions">
+          <button type="button" class="btn small secondary" id="demoResetBtn">Start over</button>
+          <span id="demoResetMsg" role="status"></span>
+        </div>
+      </div>
+
+      <!-- Admin weak-password warning. -->
+      <div id="weakPw" class="banner test hidden">You're using a weak admin password. Set a strong ADMIN_PASSWORD before putting this online.</div>
+
+      <!-- ========== SCREEN 1: HOME ========== -->
+      <section class="screen" data-panel="home">
+        <div class="home-head stagger">
+          <div>
+            <div class="greeting" id="hello">Good morning ☀️</div>
+            <h1 class="biz-heading" id="bizTitle">Your business</h1>
+          </div>
+          <span id="aiPill" class="ai-chip">AI</span>
+        </div>
+
+        <!-- Primary focal action on Home. -->
+        <button type="button" class="btn hero-cta stagger" id="homeNewPost">＋ New post</button>
+
+        <!-- Today's calm to-do cards (filled dynamically from live API data). -->
+        <div id="homeTodos" class="todo-stack"></div>
+
+        <!-- Live / test status summary card. -->
+        <div id="homeModeBanner" class="banner info stagger"></div>
+      </section>
+
+      <!-- ========== SCREEN 2: POST (Composer + Week planner) ========== -->
+      <section class="screen hidden" data-panel="post">
+        <div class="screen-head">
+          <h1>Post</h1>
+          <div class="seg" role="group" aria-label="Post mode">
+            <button type="button" data-post-sub="composer" aria-pressed="true">New post</button>
+            <button type="button" data-post-sub="planner" aria-pressed="false">Week planner <span class="badge hidden" data-badge="planner"></span></button>
+          </div>
+        </div>
+
+        <!-- Live / test mode banner. -->
+        <div class="banner test" id="socialBanner">Test mode: nothing is posted to any platform yet. You can try everything; real posting starts once your Facebook and Instagram are connected.</div>
+
+        <!-- Sub-view A: New post composer + Sent & scheduled list. -->
+        <div id="postSubComposer">
+          <div class="card" id="composer">
+            <h2>New post</h2>
+            <p class="muted">Upload once, tick your platforms, and send now or schedule for later.</p>
+
+            <label for="nFile">Photo or video <small>(JPG, PNG, WebP up to 8 MB; MP4 or MOV up to 50 MB)</small></label>
+            <input type="file" id="nFile" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" />
+            <div id="nPreview" class="media-preview hidden"></div>
+
+            <label for="nCaption">Caption</label>
+            <textarea id="nCaption" maxlength="5000" placeholder="What do you want to tell your followers?"></textarea>
+
+            <div class="row" style="margin-top:10px">
+              <input id="nIdea" maxlength="500" placeholder="What's in the photo/video? e.g. our new jollof platter" style="flex:1 1 220px" />
+              <button class="btn secondary small" id="nAi" type="button">Write with AI</button>
+            </div>
+
+            <fieldset>
+              <legend>Send to</legend>
+              <div id="nPlatforms" class="plat-grid"></div>
+            </fieldset>
+
+            <fieldset>
+              <legend>When</legend>
+              <label class="inline"><input type="radio" name="nWhen" value="now" checked /> Send now</label>
+              <label class="inline"><input type="radio" name="nWhen" value="later" /> Schedule</label>
+              <input type="datetime-local" id="nAt" class="hidden" aria-label="Date and time to post" />
+            </fieldset>
+
+            <ul id="nProblems" class="problems"></ul>
+
+            <div class="row">
+              <button class="btn" id="nSend" type="button">Send</button>
+              <span id="nBusy" class="muted"></span>
+            </div>
+            <div id="nMsg" class="msg" role="status"></div>
+          </div>
+
+          <div class="card">
+            <h2>Sent &amp; scheduled</h2>
+            <div id="pubList"></div>
+          </div>
+        </div>
+
+        <!-- Sub-view B: AI Week planner. -->
+        <div id="postSubPlanner" class="hidden">
+          <div id="planList">
+            <div class="card">
+              <h2>Plan next week's posts</h2>
+              <p class="muted">The AI writes 7 posts (Monday to Sunday) from your Business setup: caption, hashtags, best time and photo idea. Prices only come from your profile.</p>
+              <label for="pFocus">Focus for the week <small>(optional)</small></label>
+              <input id="pFocus" maxlength="300" placeholder="e.g. Push our Christmas package" />
+              <div class="row">
+                <button class="btn" id="pCreate" type="button">Plan my week</button>
+                <span id="pBusy" class="muted"></span>
+              </div>
+              <div id="pMsg" class="msg err" role="alert"></div>
+            </div>
+            <div class="card">
+              <h2>Your week plans</h2>
+              <div id="plans"></div>
+            </div>
+          </div>
+
+          <div id="planDetail" class="hidden">
+            <div class="row" style="margin-top:0;margin-bottom:14px">
+              <button class="btn secondary small" id="pBack" type="button">← All week plans</button>
+            </div>
+            <div class="card">
+              <h2 id="pTitle"></h2>
+              <div id="pFocusLine" class="muted" style="margin-bottom:10px"></div>
+              <div id="pCounts" class="chips"></div>
+              <div class="row">
+                <button class="btn" id="pApproveAll" type="button">Approve all remaining</button>
+                <button class="btn danger" id="pDelete" type="button">Delete this plan</button>
+              </div>
+              <div id="pDetailMsg" class="msg" role="status"></div>
+            </div>
+            <div id="pPosts" class="card-grid two"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== SCREEN 3: INBOX (Comments + DMs + Keyword rules) ========== -->
+      <section class="screen hidden" data-panel="inbox">
+        <div class="screen-head">
+          <h1>Inbox</h1>
+          <div class="seg" role="group" aria-label="Inbox sections">
+            <button type="button" data-inbox-sub="comments" aria-pressed="true">Comments <span class="badge hidden" data-badge="comments"></span></button>
+            <button type="button" data-inbox-sub="dms" aria-pressed="false">DMs</button>
+            <button type="button" data-inbox-sub="rules" aria-pressed="false">Keyword rules</button>
+          </div>
+        </div>
+
+        <div class="banner test" id="commentsBanner">Test mode: replies and DMs are recorded here, not sent.</div>
+
+        <!-- Inbox sub-view 1: Comments. -->
+        <div id="inboxSubComments">
+          <div class="card">
+            <div class="row" style="margin-top:0;justify-content:space-between;align-items:center">
+              <h2 style="margin:0">Comments</h2>
+              <label class="inline" style="margin:0"><input type="checkbox" id="cAll" /> Show all</label>
+            </div>
+            <p class="muted" style="margin-top:6px">The AI suggests a reply to each comment. Edit it if you like, then press Send reply. Keyword comments are answered automatically.</p>
+            <div id="cList" class="card-grid two"></div>
+          </div>
+
+          <div class="card">
+            <h2>Try a comment</h2>
+            <p class="muted">Pretend to be a follower. Type a keyword like PRICE to test auto-reply + DM, or ask a question to see an AI draft. Nothing is posted.</p>
+            <div class="row" style="margin-top:0">
+              <select id="tPlatform" aria-label="Platform" style="flex:0 0 150px">
+                <option value="instagram">Instagram</option>
+                <option value="facebook">Facebook</option>
+              </select>
+              <input id="tName" maxlength="40" placeholder="Name, e.g. Ada" aria-label="Follower's name" style="flex:1 1 160px" />
+            </div>
+            <input id="tText" maxlength="500" placeholder="Comment, e.g. PRICE or Do you have parking?" aria-label="Comment" style="margin-top:10px" />
+            <div class="row">
+              <button class="btn" id="tSend" type="button">Post test comment</button>
+              <span id="tMsg" class="msg" role="status"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inbox sub-view 2: DMs. -->
+        <div id="inboxSubDms" class="hidden">
+          <div class="card">
+            <h2>DMs</h2>
+            <p class="muted">Every DM your assistant answered on Instagram, Facebook Messenger and WhatsApp, day and night.</p>
+            <div id="convos"></div>
+          </div>
+        </div>
+
+        <!-- Inbox sub-view 3: Keyword rules. -->
+        <div id="inboxSubRules" class="hidden">
+          <div class="card">
+            <h2>Keyword → DM rules</h2>
+            <p class="muted">When someone comments this word, they get one of your public replies (picked at random) and a private DM. Their name is added in front of the reply, so start in lower case: "check your DMs 📩".</p>
+            <div id="rList"></div>
+            <label for="rKeyword">Keyword</label>
+            <input id="rKeyword" maxlength="30" placeholder="PRICE" autocapitalize="characters" />
+            <label for="rReplies">Public replies <small>(one per line, up to 5)</small></label>
+            <textarea id="rReplies" maxlength="1600" placeholder="just sent you our prices in your DMs 📩&#10;check your inbox, the price list is there 😊"></textarea>
+            <label for="rDm">Private message (DM)</label>
+            <textarea id="rDm" maxlength="900" placeholder="Hi! Here are our prices: … Book here: …"></textarea>
+            <div class="row">
+              <button class="btn" id="rAdd" type="button">Add rule</button>
+              <span id="rMsg" class="msg" role="status"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== SCREEN 4: CALENDAR (NEW week & month view) ========== -->
+      <section class="screen hidden" data-panel="calendar">
+        <div class="screen-head">
+          <h1>Calendar</h1>
+          <div class="seg" role="group" aria-label="Calendar view">
+            <button type="button" data-cal-mode="month" aria-pressed="true">Month</button>
+            <button type="button" data-cal-mode="week" aria-pressed="false">Week</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cal-bar">
+            <div class="cal-nav">
+              <button type="button" class="btn secondary small" id="calPrev" aria-label="Previous">←</button>
+              <button type="button" class="btn secondary small" id="calToday">Today</button>
+              <button type="button" class="btn secondary small" id="calNext" aria-label="Next">→</button>
+            </div>
+            <div class="cal-title" id="calTitle">Month</div>
+          </div>
+
+          <div class="cal-weekdays" aria-hidden="true">
+            <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+          </div>
+          <div class="cal-grid" id="calGrid" role="grid" aria-label="Scheduled and sent posts"></div>
+        </div>
+
+        <!-- Tapped day details + one-tap "Create post for this day". -->
+        <div class="card" id="calDayCard">
+          <div class="day-detail-head">
+            <div>
+              <h2 id="calDayTitle">Select a day</h2>
+              <p class="muted" id="calDaySub" style="margin:2px 0 0">Tap any day on the calendar to see its posts or schedule a new one.</p>
+            </div>
+            <button type="button" class="btn small" id="calDayCreate">＋ Create post for this day</button>
+          </div>
+          <div id="calDayPosts"></div>
+        </div>
+      </section>
+
+      <!-- ========== SCREEN 5: RESULTS ========== -->
+      <section class="screen hidden" data-panel="results">
+        <div class="screen-head">
+          <h1>Results</h1>
+          <div class="seg" role="group" aria-label="Period">
+            <button type="button" data-days="7" aria-pressed="false">7 days</button>
+            <button type="button" data-days="30" aria-pressed="true">30 days</button>
+            <button type="button" data-days="90" aria-pressed="false">90 days</button>
+          </div>
+        </div>
+
+        <div class="banner test hidden" id="resultsBanner"></div>
+
+        <div class="stat-grid">
+          <div class="stat-card"><b class="stat-val" id="rsPosts">0</b><span class="stat-label" id="rsPostsLabel">Posts published</span></div>
+          <div class="stat-card"><b class="stat-val" id="rsComments">0</b><span class="stat-label">Comments answered</span></div>
+          <div class="stat-card"><b class="stat-val" id="rsDms">0</b><span class="stat-label">DMs answered</span></div>
+          <div class="stat-card"><b class="stat-val" id="rsHours">0</b><span class="stat-label">Hours saved (estimate)</span></div>
+        </div>
+
+        <div class="results-grid">
+          <div class="card">
+            <h2>Posting</h2>
+            <p class="muted" id="rsConsistency"></p>
+            <div class="bars" id="rsBars" aria-label="Posts per week"></div>
+            <div id="rsPlatforms"></div>
+          </div>
+          <div class="card">
+            <h2>Comments &amp; DMs</h2>
+            <p class="muted" id="rsSpeed"></p>
+            <div id="rsReplies"></div>
+          </div>
+        </div>
+
+        <p class="muted" id="rsHow" style="font-size:13px"></p>
+      </section>
+
+      <!-- ========== SCREEN 6: BUSINESS SETUP (Settings) ========== -->
+      <section class="screen hidden" data-panel="setup">
+        <div class="screen-head">
+          <h1>Business setup</h1>
+          <button type="button" class="btn secondary small" id="logoutBtnMobile">Sign out</button>
+        </div>
+
+        <!-- Admin-only owner logins manager. -->
+        <div class="card hidden" id="loginsCard">
+          <h2>Owner logins</h2>
+          <p class="muted">Give the business owner their own sign-in. They will only ever see this business.</p>
+          <div id="loginList"></div>
+          <form id="newLoginForm" class="grid2" autocomplete="off">
+            <div><label for="nlEmail">Owner's email</label><input id="nlEmail" type="email" required placeholder="owner@business.com" /></div>
+            <div><label for="nlName">Name <small>(optional)</small></label><input id="nlName" placeholder="e.g. Mrs Adeyemi" /></div>
+            <div><label for="nlPw">Starting password <small>(8+ characters)</small></label><input id="nlPw" required minlength="8" /></div>
+            <div class="row" style="align-items:flex-end"><button type="button" class="btn secondary small" id="nlGen">Suggest one</button><button class="btn small">Create login</button></div>
+          </form>
+          <div id="nlMsg" class="msg" role="status"></div>
+          <div class="row hidden" id="nlShare"><a class="btn small" id="nlShareWa" target="_blank" rel="noopener noreferrer">Send login on WhatsApp</a></div>
+        </div>
+
+        <!-- Owner-only change password card. -->
+        <div class="card hidden" id="accountCard">
+          <h2>Your password</h2>
+          <p class="muted">Signed in as <b id="meEmail"></b>.</p>
+          <form id="pwForm" class="grid2">
+            <div><label for="pwCurrent">Current password</label><input id="pwCurrent" type="password" autocomplete="current-password" required /></div>
+            <div><label for="pwNew">New password <small>(8+ characters)</small></label><input id="pwNew" type="password" autocomplete="new-password" minlength="8" required /></div>
+          </form>
+          <div class="row"><button class="btn small" form="pwForm">Change password</button></div>
+          <div id="pwMsg" class="msg" role="status"></div>
+        </div>
+
+        <!-- Business profile form. -->
+        <div class="card">
+          <h2 id="setupTitle">Business setup</h2>
+          <p class="muted" id="setupHint">Everything the assistant knows about your business. It won't make up anything that isn't here.</p>
+          <div class="row hidden" style="margin-top:0;margin-bottom:12px" id="newBizRow">
+            <button type="button" class="btn secondary small" id="newBizBtn">Set up a new business</button>
+          </div>
+          <form id="bizForm">
+            <input type="hidden" name="id" />
+            <fieldset id="bizFields" style="margin-top:0">
+              <div class="grid2">
+                <div><label>Business name</label><input name="name" required /></div>
+                <div><label>Type <small>(hotel, restaurant, salon, clinic…)</small></label><input name="type" /></div>
+                <div><label>Tagline</label><input name="tagline" /></div>
+                <div><label>Brand colour</label><input name="brandColor" type="color" value="#16a3b4" /></div>
+                <div><label>Phone</label><input name="phone" /></div>
+                <div><label>Email</label><input name="email" /></div>
+                <div><label>Address</label><input name="address" /></div>
+                <div><label>Hours</label><input name="hours" placeholder="Mon–Fri 9am–6pm, Sat 10am–4pm" /></div>
+                <div><label>Booking link</label><input name="bookingLink" placeholder="https://…" /></div>
+                <div><label>Google review link</label><input name="reviewLink" placeholder="https://…" /></div>
+              </div>
+              <label>Chat greeting</label><input name="greeting" />
+              <label>Tone of voice</label><input name="tone" placeholder="friendly, casual, confident" />
+              <label>Main goal for the assistant</label><input name="goal" placeholder="Get visitors to book" />
+              <label>Referral offer <small>(optional)</small></label><input name="referralOffer" placeholder="e.g. You and your friend both get 10% off" />
+              <label>Services <small>one per line: Name | Price | Duration</small></label>
+              <textarea name="services" placeholder="Standard room | ₦65,000 / night"></textarea>
+              <label>FAQs <small>one per line: Question | Answer</small></label>
+              <textarea name="faqs" placeholder="Do you accept transfers? | Yes, transfer, POS and cash."></textarea>
+              <label>Current offers <small>one per line</small></label>
+              <textarea name="offers"></textarea>
+              <label>Policies <small>one per line</small></label>
+              <textarea name="policies"></textarea>
+              <div class="row"><button class="btn">Save business</button></div>
+            </fieldset>
+            <div id="saveMsg" class="msg" role="status"></div>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile bottom navigation bar (phones <= 820px). -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="Bottom navigation">
+      <button type="button" class="active" data-screen="home"><span class="ico">🏠</span><span>Home</span></button>
+      <button type="button" data-screen="post"><span class="ico">✏️</span><span>Post</span><span class="badge hidden" data-badge="post"></span></button>
+      <button type="button" data-screen="inbox"><span class="ico">💬</span><span>Inbox</span><span class="badge hidden" data-badge="inbox"></span></button>
+      <button type="button" data-screen="calendar"><span class="ico">🗓️</span><span>Calendar</span></button>
+      <button type="button" data-screen="results"><span class="ico">📈</span><span>Results</span></button>
+    </nav>
+  </div>
+
+  <!-- PWA "New update available" floating bar. -->
+  <div id="updateBar" class="update-bar hidden" role="status">
+    <span>New update available. Update now?</span>
+    <button type="button" class="btn small" id="updateNow">Update now</button>
+    <button type="button" class="btn small secondary" id="updateLater">Later</button>
+  </div>
+
+  <!-- Ori Post client script. -->
+  <script src="/oripost.js"></script>
+</body>
+</html>
