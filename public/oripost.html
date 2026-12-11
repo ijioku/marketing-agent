@@ -159,6 +159,75 @@
           <div>📈<br />Results</div>
         </div>
       </aside>
+      <!-- ========== SCREEN 7: ZERO-KNOWLEDGE ACCOUNT SETUP ASSISTANT ========== -->
+      <section class="screen hidden" data-panel="accounts">
+        <div class="screen-head">
+          <h1>Account setup (Zero-Knowledge)</h1>
+          <button type="button" class="btn secondary small" id="zkPrefillBtn">Fill from Business setup</button>
+        </div>
+
+        <div class="banner info">
+          <b>Zero-Knowledge Guarantee:</b> Passwords, emails, and usernames are generated and encrypted <b>only inside your browser</b> (Web Crypto PBKDF2 + AES-GCM). Ori Post's server and AI never see or store them. You finish SMS codes &amp; CAPTCHAs on each official site so accounts stay safe.
+        </div>
+
+        <div class="card">
+          <h2>1. Prepare multiple accounts at once</h2>
+          <div class="grid2">
+            <div><label for="zkBizName">Business or brand name</label><input id="zkBizName" placeholder="e.g. Lagoon Breeze Grill" /></div>
+            <div><label for="zkBizNiche">What you do</label><input id="zkBizNiche" placeholder="e.g. Rooftop grill &amp; Sunday brunch" /></div>
+            <div><label for="zkBizCity">City</label><input id="zkBizCity" placeholder="e.g. Lagos" /></div>
+            <div><label for="zkBizEmail">Sign-up email (stays on your device)</label><input id="zkBizEmail" type="email" placeholder="hello@yourbusiness.com" /></div>
+            <div><label for="zkBizOffer">Main offer (optional)</label><input id="zkBizOffer" placeholder="e.g. Free delivery on Fridays" /></div>
+            <div><label for="zkBizLink">Website or WhatsApp link (optional)</label><input id="zkBizLink" placeholder="https://wa.me/234..." /></div>
+          </div>
+          <label>Select platforms</label>
+          <div id="zkPlatforms" class="plat-grid"></div>
+          <div class="grid2">
+            <div><label for="zkCustomName">Other account (optional)</label><input id="zkCustomName" placeholder="e.g. Canva, Linktree" /></div>
+            <div><label for="zkCustomUrl">Sign-up URL</label><input id="zkCustomUrl" placeholder="https://..." /></div>
+          </div>
+          <div class="row"><button type="button" class="btn" id="zkGenBtn">Generate Setup Kit &amp; Local Passwords</button></div>
+        </div>
+
+        <div id="zkKitWrap" class="hidden">
+          <div class="card">
+            <div class="row" style="margin-top:0;justify-content:space-between;align-items:center">
+              <h2 style="margin:0">2. Guided sign-up cards</h2>
+              <span class="chip done" id="zkProgress">0 / 0 done</span>
+            </div>
+            <div id="zkCards" class="card-grid two" style="margin-top:14px"></div>
+          </div>
+
+          <div class="card">
+            <h2>3. Download encrypted vault</h2>
+            <p class="muted">Locked with your own Master Password inside your browser. If you lose the Master Password, nobody can recover the file.</p>
+            <div class="grid2">
+              <div><label for="zkMasterPw">Master password <small>(8+ characters)</small></label><input id="zkMasterPw" type="password" autocomplete="new-password" minlength="8" /></div>
+              <div><label for="zkMasterPw2">Confirm master password</label><input id="zkMasterPw2" type="password" autocomplete="new-password" minlength="8" /></div>
+            </div>
+            <div class="row">
+              <button type="button" class="btn" id="zkDownloadBtn">Download Encrypted Vault (.orivault.json)</button>
+              <button type="button" class="btn danger" id="zkWipeBtn">Clear from screen</button>
+            </div>
+            <div id="zkVaultMsg" class="msg" role="status"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Unlock a saved vault locally</h2>
+          <p class="muted">Decrypt any <code>.orivault.json</code> file right inside your browser without uploading it.</p>
+          <label for="zkVaultFile">Encrypted vault file</label>
+          <input id="zkVaultFile" type="file" accept=".json,.orivault.json,application/json" />
+          <label for="zkUnlockPw">Master password</label>
+          <input id="zkUnlockPw" type="password" autocomplete="current-password" />
+          <div class="row">
+            <button type="button" class="btn secondary" id="zkUnlockBtn">Unlock locally</button>
+            <button type="button" class="btn danger hidden" id="zkLockBtn">Lock &amp; wipe</button>
+          </div>
+          <div id="zkUnlockMsg" class="msg" role="status"></div>
+          <div id="zkUnlocked" class="card-grid two" style="margin-top:14px"></div>
+        </div>
+      </section>
     </main>
 
     <!-- Sign-in footer with Privacy and Terms links. -->
@@ -186,6 +255,7 @@
 
       <div class="side-foot">
         <button type="button" class="nav-item" data-screen="setup"><span class="ico">⚙️</span><span>Business setup</span></button>
+        <button type="button" class="nav-item" data-screen="accounts"><span class="ico">🔐</span><span>Account setup</span></button>
         <button type="button" class="btn secondary small hidden" data-install>Install app</button>
         <div class="theme-switch" data-theme-switch></div>
         <button type="button" class="btn secondary small" id="logoutBtn">Sign out</button>
@@ -489,7 +559,10 @@
       <section class="screen hidden" data-panel="setup">
         <div class="screen-head">
           <h1>Business setup</h1>
-          <button type="button" class="btn secondary small" id="logoutBtnMobile">Sign out</button>
+          <div class="chips">
+            <button type="button" class="btn secondary small" data-screen="accounts">🔐 Account setup</button>
+            <button type="button" class="btn secondary small" id="logoutBtnMobile">Sign out</button>
+          </div>
         </div>
 
         <!-- Admin-only owner logins manager. -->
@@ -559,6 +632,75 @@
           </form>
         </div>
       </section>
+      <!-- ========== SCREEN 7: ZERO-KNOWLEDGE ACCOUNT SETUP ASSISTANT ========== -->
+      <section class="screen hidden" data-panel="accounts">
+        <div class="screen-head">
+          <h1>Account setup (Zero-Knowledge)</h1>
+          <button type="button" class="btn secondary small" id="zkPrefillBtn">Fill from Business setup</button>
+        </div>
+
+        <div class="banner info">
+          <b>Zero-Knowledge Guarantee:</b> Passwords, emails, and usernames are generated and encrypted <b>only inside your browser</b> (Web Crypto PBKDF2 + AES-GCM). Ori Post's server and AI never see or store them. You finish SMS codes &amp; CAPTCHAs on each official site so accounts stay safe.
+        </div>
+
+        <div class="card">
+          <h2>1. Prepare multiple accounts at once</h2>
+          <div class="grid2">
+            <div><label for="zkBizName">Business or brand name</label><input id="zkBizName" placeholder="e.g. Lagoon Breeze Grill" /></div>
+            <div><label for="zkBizNiche">What you do</label><input id="zkBizNiche" placeholder="e.g. Rooftop grill &amp; Sunday brunch" /></div>
+            <div><label for="zkBizCity">City</label><input id="zkBizCity" placeholder="e.g. Lagos" /></div>
+            <div><label for="zkBizEmail">Sign-up email (stays on your device)</label><input id="zkBizEmail" type="email" placeholder="hello@yourbusiness.com" /></div>
+            <div><label for="zkBizOffer">Main offer (optional)</label><input id="zkBizOffer" placeholder="e.g. Free delivery on Fridays" /></div>
+            <div><label for="zkBizLink">Website or WhatsApp link (optional)</label><input id="zkBizLink" placeholder="https://wa.me/234..." /></div>
+          </div>
+          <label>Select platforms</label>
+          <div id="zkPlatforms" class="plat-grid"></div>
+          <div class="grid2">
+            <div><label for="zkCustomName">Other account (optional)</label><input id="zkCustomName" placeholder="e.g. Canva, Linktree" /></div>
+            <div><label for="zkCustomUrl">Sign-up URL</label><input id="zkCustomUrl" placeholder="https://..." /></div>
+          </div>
+          <div class="row"><button type="button" class="btn" id="zkGenBtn">Generate Setup Kit &amp; Local Passwords</button></div>
+        </div>
+
+        <div id="zkKitWrap" class="hidden">
+          <div class="card">
+            <div class="row" style="margin-top:0;justify-content:space-between;align-items:center">
+              <h2 style="margin:0">2. Guided sign-up cards</h2>
+              <span class="chip done" id="zkProgress">0 / 0 done</span>
+            </div>
+            <div id="zkCards" class="card-grid two" style="margin-top:14px"></div>
+          </div>
+
+          <div class="card">
+            <h2>3. Download encrypted vault</h2>
+            <p class="muted">Locked with your own Master Password inside your browser. If you lose the Master Password, nobody can recover the file.</p>
+            <div class="grid2">
+              <div><label for="zkMasterPw">Master password <small>(8+ characters)</small></label><input id="zkMasterPw" type="password" autocomplete="new-password" minlength="8" /></div>
+              <div><label for="zkMasterPw2">Confirm master password</label><input id="zkMasterPw2" type="password" autocomplete="new-password" minlength="8" /></div>
+            </div>
+            <div class="row">
+              <button type="button" class="btn" id="zkDownloadBtn">Download Encrypted Vault (.orivault.json)</button>
+              <button type="button" class="btn danger" id="zkWipeBtn">Clear from screen</button>
+            </div>
+            <div id="zkVaultMsg" class="msg" role="status"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Unlock a saved vault locally</h2>
+          <p class="muted">Decrypt any <code>.orivault.json</code> file right inside your browser without uploading it.</p>
+          <label for="zkVaultFile">Encrypted vault file</label>
+          <input id="zkVaultFile" type="file" accept=".json,.orivault.json,application/json" />
+          <label for="zkUnlockPw">Master password</label>
+          <input id="zkUnlockPw" type="password" autocomplete="current-password" />
+          <div class="row">
+            <button type="button" class="btn secondary" id="zkUnlockBtn">Unlock locally</button>
+            <button type="button" class="btn danger hidden" id="zkLockBtn">Lock &amp; wipe</button>
+          </div>
+          <div id="zkUnlockMsg" class="msg" role="status"></div>
+          <div id="zkUnlocked" class="card-grid two" style="margin-top:14px"></div>
+        </div>
+      </section>
     </main>
 
     <!-- Mobile bottom navigation bar (phones <= 820px). -->
@@ -578,7 +720,8 @@
     <button type="button" class="btn small secondary" id="updateLater">Later</button>
   </div>
 
-  <!-- Ori Post client script. -->
+  <!-- Ori Post client script and Zero-Knowledge Account Setup module. -->
   <script src="/oripost.js"></script>
+  <script type="module" src="/oripost-accounts.js"></script>
 </body>
 </html>

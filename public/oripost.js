@@ -300,7 +300,7 @@ async function start() {
     await loadBusinesses();
     // Honour URL hash if it matches a valid screen, otherwise start on Home.
     const tab = location.hash.slice(1).replace(/[^a-z]/g, '');
-    const validScreens = ['home', 'post', 'inbox', 'calendar', 'results', 'setup'];
+    const validScreens = ['home', 'post', 'inbox', 'calendar', 'results', 'setup', 'accounts'];
     openScreen(validScreens.includes(tab) ? tab : 'home');
   } catch {
     showLogin($('#loginErr').textContent);
@@ -758,8 +758,8 @@ function publishRow(r) {
     const res = r.results[k];
     const [rl, rc] = res ? RESULT_LABELS[res.status] || [res.status, ''] : ['waiting', 'review'];
     const chipText = `${STATUS?.socialPlatforms?.[k]?.label || k}: ${rl}`;
-    // Only link verified https Facebook/Instagram URLs.
-    if (res?.url && /^https:\/\/(www\.)?(facebook|instagram)\.com\//.test(res.url)) {
+    // Only link verified https Facebook, Instagram, YouTube, or TikTok URLs.
+    if (res?.url && /^https:\/\/(www\.)?(facebook|instagram|youtube|tiktok)\.com\//.test(res.url)) {
       const a = el('a', `${chipText} ↗`, `chip ${rc}`);
       a.href = res.url;
       a.target = '_blank';

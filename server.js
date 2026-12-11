@@ -27,10 +27,8 @@ import { socialInfo, verifyChallenge, isValidSignature, extractMessages, isDupli
 import { createWeekPlan, listWeekPlans, getWeekPlan, getPost, updatePost, approveAllPosts, deleteWeekPlan } from './lib/planner.js';
 // Ori Post "New post": upload photos/videos, send one post to many platforms, schedule it.
 import { saveMedia, MAX_VIDEO_BYTES, storageMode } from './lib/media.js';
-// Send, list, look up and cancel posts; the scheduler; and the platform list.
-import { createPublish, listPublish, getPublish, cancelPublish, runDuePosts, platformInfo } from './lib/publisher.js';
-// Which business (if any) posts to Facebook and Instagram for real.
-import { liveSummary } from './lib/meta-publish.js';
+// Send, list, look up and cancel posts; the scheduler; live platform summary; and the platform list.
+import { createPublish, listPublish, getPublish, cancelPublish, runDuePosts, platformInfo, allLiveSummary } from './lib/publisher.js';
 // Ori Post comment replies and keyword-to-DM rules.
 import { extractComments, businessForAccount, receiveComment, listComments, getComment, approveComment, skipComment, redraftComment, listRules, addRule, getRule, deleteRule } from './lib/comments.js';
 // Ori Post Results: posts sent, comments and DMs answered, time saved.
@@ -996,8 +994,8 @@ admin.get('/status', (req, res) =>
     social: socialInfo(),
     // The platforms the "New post" screen can send to, their rules and whether each is live.
     socialPlatforms: platformInfo(),
-    // Which business posts to Facebook/Instagram for real, only shown to people who can see that business.
-    socialLive: canSee(req, liveSummary().businessId) ? liveSummary() : { businessId: '', platforms: [] },
+    // Which business posts for real across Facebook, Instagram, YouTube, and TikTok.
+    socialLive: canSee(req, allLiveSummary().businessId) ? allLiveSummary() : { businessId: '', platforms: [] },
     // Where uploaded photos and videos are kept: "r2" (cloud) or "local" (lost on Render restarts).
     uploadStorage: storageMode(),
     // How long before an inquiry needs a follow-up.
@@ -1413,8 +1411,8 @@ app.listen(PORT, () => {
   console.log(`Storage: ${storage === 'database' ? 'Postgres database (DATABASE_URL)' : 'local files'}`);
   // Print whether real AI is on.
   // Say where uploaded photos and videos are kept.
-  // Say whether any business posts to Facebook/Instagram for real.
-  console.log(`Live posting: ${liveSummary().platforms.length ? `${liveSummary().platforms.join(', ')} → ${liveSummary().businessId}` : 'off (test mode; see docs/meta-setup.md)'}`);
+  // Say whether any business posts to Facebook, Instagram, YouTube, or TikTok for real.
+  console.log(`Live posting: ${allLiveSummary().platforms.length ? `${allLiveSummary().platforms.join(', ')} → ${allLiveSummary().businessId}` : 'off (test mode; see docs/meta-setup.md and docs/youtube-tiktok-setup.md)'}`);
   console.log(`Uploads: ${storageMode() === 'r2' ? 'Cloudflare R2 cloud storage' : 'local folder (lost on Render restarts; add the R2_ settings)'}`);
   console.log(`AI mode: ${ai.enabled ? `ON (${ai.model})` : 'OFFLINE rules (add AI_API_KEY to .env for real AI)'}`);
   // Read the email settings.
