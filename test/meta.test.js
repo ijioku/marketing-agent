@@ -1,4 +1,4 @@
-// Tests for real Facebook + Instagram posting (Orikella Social, step 5).
+// Tests for real Facebook + Instagram posting (Ori Post, step 5).
 // A pretend Meta server and a pretend R2 run on this computer: no real account, token or post is involved.
 // Built-in Node test tools.
 import { test, before, after } from 'node:test';

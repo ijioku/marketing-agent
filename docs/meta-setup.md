@@ -1,4 +1,4 @@
-# Connect a real Facebook Page + Instagram account (Orikella Social, step 5)
+# Connect a real Facebook Page + Instagram account (Ori Post, step 5)
 
 About 20–30 minutes. Free. You do the clicking; the app does the posting.
 Meta changes button names now and then, so if a label is slightly different, pick the closest match.
@@ -12,14 +12,14 @@ Meta changes button names now and then, so if a label is slightly different, pic
 
 ## 1. Create the Meta app
 1. Go to **developers.facebook.com** → log in with the Facebook account that manages the Page → **My Apps** → **Create app**.
-2. App name: `Orikella Social`. Contact email: yours.
+2. App name: `Ori Post`. Contact email: yours.
 3. Use cases: tick **"Manage everything on your Page"** and **"Manage messaging & content on Instagram"**. (If you see app types instead, choose **Business**.)
 4. Business portfolio: skip for now, or pick yours if you have one.
 5. Create the app. It starts in **Development mode**: it works for you (the app's admin) without Meta's review. That's all we need to post one real test post.
 
 ## 2. Get a Page access token
 1. Open **developers.facebook.com/tools/explorer** (Graph API Explorer).
-2. Top right: pick your app **Orikella Social**. Under "User or Page", choose **User Token**.
+2. Top right: pick your app **Ori Post**. Under "User or Page", choose **User Token**.
 3. Add these permissions:
    `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`, `business_management`
    For comment replies and DMs (steps 6–7), also add: `pages_manage_engagement`, `pages_messaging`, `pages_manage_metadata`, `instagram_manage_comments`, `instagram_manage_messages`

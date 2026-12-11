@@ -1,4 +1,4 @@
-// Tests for the Orikella Social Results tab numbers (lib/results.js).
+// Tests for the Ori Post Results tab numbers (lib/results.js).
 // Built-in Node test tools.
 import { test, before, after } from 'node:test';
 // assert: checks that results are what we expect.

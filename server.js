@@ -23,19 +23,19 @@ import { previewAudience, createCampaign, listCampaigns, getCampaign, getMessage
 import { mailerInfo, sendEmail } from './lib/mailer.js';
 // WhatsApp and Instagram: check Meta's webhook, read incoming messages, send replies.
 import { socialInfo, verifyChallenge, isValidSignature, extractMessages, isDuplicate, sendReply } from './lib/social.js';
-// Orikella Social weekly post planner: make, list, open, edit, approve and delete week plans.
+// Ori Post weekly post planner: make, list, open, edit, approve and delete week plans.
 import { createWeekPlan, listWeekPlans, getWeekPlan, getPost, updatePost, approveAllPosts, deleteWeekPlan } from './lib/planner.js';
-// Orikella Social "New post": upload photos/videos, send one post to many platforms, schedule it.
+// Ori Post "New post": upload photos/videos, send one post to many platforms, schedule it.
 import { saveMedia, MAX_VIDEO_BYTES, storageMode } from './lib/media.js';
 // Send, list, look up and cancel posts; the scheduler; and the platform list.
 import { createPublish, listPublish, getPublish, cancelPublish, runDuePosts, platformInfo } from './lib/publisher.js';
 // Which business (if any) posts to Facebook and Instagram for real.
 import { liveSummary } from './lib/meta-publish.js';
-// Orikella Social comment replies and keyword-to-DM rules.
+// Ori Post comment replies and keyword-to-DM rules.
 import { extractComments, businessForAccount, receiveComment, listComments, getComment, approveComment, skipComment, redraftComment, listRules, addRule, getRule, deleteRule } from './lib/comments.js';
-// Orikella Social Results: posts sent, comments and DMs answered, time saved.
+// Ori Post Results: posts sent, comments and DMs answered, time saved.
 import { socialResults } from './lib/results.js';
-// Orikella Social mode (APP_MODE=social): the same app as its own social media product.
+// Ori Post mode (APP_MODE=social): the same app as its own social media product.
 import { SOCIAL_APP, socialHtml, socialManifest, brand } from './lib/social-app.js';
 // Security helpers: password checks, login lockout, sessions (cookies), rate limits and safety headers.
 import {
@@ -515,7 +515,7 @@ ${isPreview ? '<a class="btn" href="/admin#leads" style="background:transparent;
 // (WhatsApp and Google ignore relative links), so the server fills in __APP_URL__.
 // Read admin.html once when the server starts and fill in the real site address.
 const adminHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'admin.html'), 'utf8').replaceAll('__APP_URL__', APP_URL);
-// The page actually sent: the Orikella Social version in social mode, otherwise the Marketing Agent one.
+// The page actually sent: the Ori Post version in social mode, otherwise the Marketing Agent one.
 const pageHtml = SOCIAL_APP ? socialHtml(adminHtml) : adminHtml;
 // Old address /admin.html permanently redirects to /admin.
 app.get('/admin.html', (req, res) => res.redirect(301, '/admin'));
@@ -537,7 +537,7 @@ ${pages.map(([p, pr, imgs]) => `  <url><loc>${APP_URL}${p}</loc><priority>${pr}<
 </urlset>`);
 });
 // Serve files in /public as they are (images, scripts, styles); no automatic index page.
-// Orikella Social: its own home-screen app name (sent before the static files, so it wins).
+// Ori Post: its own home-screen app name (sent before the static files, so it wins).
 if (SOCIAL_APP) app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').send(JSON.stringify(socialManifest)));
 app.use(express.static(PUBLIC_DIR, { index: false }));
 // A sample customer website with the chat bubble, e.g. /demo/lagoon-breeze-hotel.
@@ -555,7 +555,7 @@ app.get('/demo', (req, res) => {
 app.get('/admin', (req, res) => res.type('html').send(pageHtml));
 // The public home page (read once at startup, with the site address filled in).
 const homeHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'home.html'), 'utf8').replaceAll('__APP_URL__', APP_URL);
-// Marketing Agent shows its home page; Orikella Social still goes straight to sign in.
+// Marketing Agent shows its home page; Ori Post still goes straight to sign in.
 app.get('/', (req, res) => (SOCIAL_APP ? res.redirect('/admin') : res.type('html').send(homeHtml)));
 // Hosting platforms ping this to check the app is alive.
 app.get('/healthz', (req, res) => res.json({ ok: true }));
@@ -595,7 +595,7 @@ app.get('/privacy', (req, res) =>
   res.send(brand(docPage('Privacy policy · Marketing Agent', privacyBody({ supportEmail: SUPPORT_EMAIL }), {
     description: 'What information Marketing Agent holds for businesses and their customers, who handles it, how it is protected and your rights under the Nigeria Data Protection Act.',
     url: `${APP_URL}/privacy`,
-  // brand(): says "Orikella Social" instead when running in social mode.
+  // brand(): says "Ori Post" instead when running in social mode.
   })))
 );
 // The terms of service page, built the same way.
@@ -604,7 +604,7 @@ app.get('/terms', (req, res) =>
   res.send(brand(docPage('Terms of service · Marketing Agent', termsBody({ supportEmail: SUPPORT_EMAIL }), {
     description: 'The rules for businesses using Marketing Agent: accounts, customer data, the AI assistant, payment and ending the service.',
     url: `${APP_URL}/terms`,
-  // brand(): says "Orikella Social" instead when running in social mode.
+  // brand(): says "Ori Post" instead when running in social mode.
   })))
 );
 
@@ -1231,7 +1231,7 @@ admin.post('/campaigns/:cid/send', ownCampaign, handle((req) => startSending(req
 // Edit or approve/skip one email.
 admin.patch('/messages/:mid', ownMessage, handle((req) => updateMessage(req.params.mid, req.body || {})));
 
-// ----- Social posts: weekly planner (Orikella Social, TEST MODE: nothing is posted) -----
+// ----- Social posts: weekly planner (Ori Post, TEST MODE: nothing is posted) -----
 
 // Planning a week calls the AI, which costs money: at most 20 plans per business per hour.
 const planLimit = rateLimiter({ windowMs: 60 * 60_000, max: 20 });
@@ -1272,7 +1272,7 @@ const captionLimit = rateLimiter({ windowMs: 60 * 60_000, max: 60 });
 // Guard: the post in the address must belong to a business this person can see.
 const ownPublish = (req, res, next) => (canSee(req, getPublish(req.params.pubId)?.businessId) ? next() : res.status(404).json({ error: 'Not found' }));
 
-// ---------- Orikella Social: comments and keyword rules ----------
+// ---------- Ori Post: comments and keyword rules ----------
 // Guard: the comment in the address must belong to a business this person can see.
 const ownComment = (req, res, next) => (canSee(req, getComment(req.params.cid)?.businessId) ? next() : res.status(404).json({ error: 'Not found' }));
 // Guard: the same for keyword rules.
@@ -1410,7 +1410,7 @@ app.listen(PORT, () => {
   // Read the AI settings for the start-up message.
   const ai = aiInfo();
   // Print the address to open.
-  console.log(`\n${SOCIAL_APP ? 'Orikella Social' : 'Marketing agent'} running → http://localhost:${PORT}/admin`);
+  console.log(`\n${SOCIAL_APP ? 'Ori Post' : 'Marketing agent'} running → http://localhost:${PORT}/admin`);
   // Print which storage is in use.
   console.log(`Storage: ${storage === 'database' ? 'Postgres database (DATABASE_URL)' : 'local files'}`);
   // Print whether real AI is on.

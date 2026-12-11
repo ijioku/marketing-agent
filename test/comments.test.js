@@ -1,4 +1,4 @@
-// Tests for Orikella Social comment replies, keyword → DM rules and Messenger DMs.
+// Tests for Ori Post comment replies, keyword → DM rules and Messenger DMs.
 // A pretend Meta server runs on this computer: no real account, token, comment or DM is involved.
 // Built-in Node test tools.
 import { test, before, after } from 'node:test';

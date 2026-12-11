@@ -1,4 +1,4 @@
-// Tests for Orikella Social as its own product (APP_MODE=social).
+// Tests for Ori Post as its own product (APP_MODE=social).
 // Built-in Node test tool.
 import { test } from 'node:test';
 // assert: checks that results are what we expect.
@@ -14,7 +14,7 @@ const { SOCIAL_APP, socialHtml, socialManifest, brand } = await import('../lib/s
 const page = fs.readFileSync(new URL('../public/admin.html', import.meta.url), 'utf8');
 
 // Test: every text swap still finds its text in admin.html (otherwise the server would refuse to start).
-test('the dashboard page turns into Orikella Social', () => {
+test('the dashboard page turns into Ori Post', () => {
   // Social mode is on.
   assert.equal(SOCIAL_APP, true);
   // Make the social version (throws if any text is missing).
@@ -29,10 +29,10 @@ test('the dashboard page turns into Orikella Social', () => {
   assert.ok(!html.includes('Never leave a customer on read'));
 });
 
-// Test: the app name on phones, and other pages, say Orikella Social.
+// Test: the app name on phones, and other pages, say Ori Post.
 test('the home-screen app and other pages are renamed', () => {
-  // The installed app is called Orikella Social.
-  assert.equal(socialManifest.name, 'Orikella Social');
+  // The installed app is called Ori Post.
+  assert.equal(socialManifest.name, 'Ori Post');
   // Privacy and terms pages get the new name.
-  assert.equal(brand('Privacy policy · Marketing Agent'), 'Privacy policy · Orikella Social');
+  assert.equal(brand('Privacy policy · Marketing Agent'), 'Privacy policy · Ori Post');
 });

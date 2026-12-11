@@ -75,12 +75,12 @@ services:
         # Typed into Render, not stored here.
         sync: false
 
-  # ---------- Orikella Social: the social media manager as its own website ----------
+  # ---------- Ori Post: the social media manager as its own website ----------
   # The same code, run with APP_MODE=social: its own name, front page and demo, showing only the social tools.
   # Give it its OWN free Postgres database (DATABASE_URL), so its customers are kept apart from the Marketing Agent's.
   - type: web
-    # The service's name (its address becomes orikella-social-xxxx.onrender.com).
-    name: orikella-social
+    # The service's name (its address becomes oripost-xxxx.onrender.com).
+    name: oripost
     # Running on Node.js,
     runtime: node
     # on the free plan.
@@ -93,7 +93,7 @@ services:
     healthCheckPath: /healthz
     # Settings passed to the app:
     envVars:
-      # Social mode: turns this copy into Orikella Social.
+      # Social mode: turns this copy into Ori Post.
       - key: APP_MODE
         # Set to "social".
         value: social

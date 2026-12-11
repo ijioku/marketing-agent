@@ -12,7 +12,7 @@ let LEADS = [];
 let CAMPAIGNS = [];
 // This business's social post week plans (for the tab badge).
 let PLANS = [];
-// The comments under this business's posts (Orikella Social).
+// The comments under this business's posts (Ori Post).
 let COMMENTS = [];
 // Shortcut: find one element with a CSS selector.
 const $ = (s) => document.querySelector(s);
@@ -43,7 +43,7 @@ const ago = (iso) => {
 const fmt = (iso) => iso ? new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
 // True if the device asks for less motion.
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-// True when this page is Orikella Social (the social-media-only product) instead of the Marketing Agent.
+// True when this page is Ori Post (the social-media-only product) instead of the Marketing Agent.
 const SOCIAL_APP = document.documentElement.dataset.app === 'social';
 
 // Call our server's dashboard API and get the JSON answer (throws on errors).
@@ -154,7 +154,7 @@ window.MotionField?.tilt($('.phone'), 5);
 // ---------- The live chat on the sign-in screen ----------
 // The scripted conversation: [who, message].
 const CHAT = SOCIAL_APP ? [
-  // Orikella Social: the owner asks the assistant to post a video everywhere.
+  // Ori Post: the owner asks the assistant to post a video everywhere.
   ['guest', '🎬 New jollof video. Post it everywhere at 6pm?'],
   // The assistant writes a caption.
   ['bot', 'Caption ready: "Friday jollof hits different 🔥 Order before 8pm." #LagosFood #Jollof'],
@@ -415,7 +415,7 @@ async function start() {
     // open the tab named in the address (e.g. /admin#leads), letters only.
     const tab = location.hash.slice(1);
     if (tab) document.querySelector(`#tabs button[data-tab="${tab.replace(/[^a-z]/g, '')}"]`)?.click();
-    // Orikella Social with no tab in the address: open the Social posts tab.
+    // Ori Post with no tab in the address: open the Social posts tab.
     else if (SOCIAL_APP) document.querySelector('#tabs button[data-tab="social"]')?.click();
   } catch {
     // Not signed in yet: stay on the sign-in screen.
@@ -563,7 +563,7 @@ function paintToday() {
   const parts = [];
   if (fresh) parts.push(`${fresh} ${fresh === 1 ? 'person is' : 'people are'} waiting for a reply`);
   if (toReview) parts.push(`${toReview} ${toReview === 1 ? 'email is' : 'emails are'} ready for your review`);
-  // Orikella Social only talks about posts: planned posts still waiting for the owner's review.
+  // Ori Post only talks about posts: planned posts still waiting for the owner's review.
   if (SOCIAL_APP) { parts.length = 0; const posts = PLANS.reduce((n, p) => n + (p.counts.review || 0), 0); if (posts) parts.push(`${posts} planned ${posts === 1 ? 'post is' : 'posts are'} waiting for your review`); const cms = COMMENTS.filter((c) => c.status === 'review').length; if (cms) parts.push(`${cms} ${cms === 1 ? 'comment is' : 'comments are'} waiting for a reply`); }
   // Join them, or say all caught up.
   $('#todayLine').textContent = parts.length ? `${parts.join(' and ')}.` : 'All caught up. Nice work.';
@@ -1857,11 +1857,47 @@ if (!resetToken) start().then(() => {
   }
 });
 
-// Register the service worker so phones offer "Add to Home Screen" / "Install app".
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+// ---------- Install as an app, and "New update available" ----------
+// The browser's saved install offer (Chrome and Edge on laptops and Android).
+let installOffer = null;
+// True when the site is already running as an installed app.
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+// iPhones and iPads: Safari has no install button, so we explain the Share menu instead.
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Show or hide every "Install app" button.
+const showInstall = (on) => document.querySelectorAll('[data-install]').forEach((b) => b.classList.toggle('hidden', !on));
+// The browser says the site can be installed: keep the offer and show the buttons.
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installOffer = e; showInstall(!installed()); });
+// On iPhone/iPad (not yet installed), show the buttons too; they explain how.
+if (isIOS && !installed()) showInstall(true);
+// Once installed, hide the buttons.
+addEventListener('appinstalled', () => { installOffer = null; showInstall(false); });
+// Clicking "Install app":
+document.querySelectorAll('[data-install]').forEach((b) => b.addEventListener('click', async () => {
+  // iPhone/iPad: explain the two taps.
+  if (!installOffer) { alert('To install: tap the Share button (the square with an arrow) at the bottom of Safari, then "Add to Home Screen".'); return; }
+  // Others: show the browser's own install window.
+  installOffer.prompt();
+  // Wait for the answer, then forget the offer (it can only be used once).
+  await installOffer.userChoice.catch(() => {}); installOffer = null; showInstall(false);
+}));
+
+// Register the service worker (needed to install the app) and watch for new versions.
+if ('serviceWorker' in navigator) {
+  // Was an older version already running this page? (Then a new one means an update.)
+  const hadVersion = Boolean(navigator.serviceWorker.controller);
+  // A new version took over: offer to reload into it.
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadVersion) $('#updateBar').classList.remove('hidden'); });
+  // Register, then check for a newer version now and every 30 minutes.
+  navigator.serviceWorker.register('/sw.js').then((reg) => { reg.update().catch(() => {}); setInterval(() => reg.update().catch(() => {}), 30 * 60_000); }).catch(() => {});
+}
+// "Update now": reload into the new version.
+$('#updateNow').addEventListener('click', () => location.reload());
+// "Later": hide the bar until the next update.
+$('#updateLater').addEventListener('click', () => $('#updateBar').classList.add('hidden'));
 
 
-// ---------- Comments: AI replies and keyword → DM rules (Orikella Social) ----------
+// ---------- Comments: AI replies and keyword → DM rules (Ori Post) ----------
 
 // Plain labels and chip colours for comment statuses.
 const COMMENT_LABELS = { review: ['to review', 'review'], replied: ['replied', 'done'], auto: ['auto-replied', 'done'], skipped: ['skipped', 'skipped'], spam: ['spam, not answered', 'skipped'], failed: ['failed', 'failed'], new: ['working…', 'sending'] };
@@ -2015,7 +2051,7 @@ $('#rAdd').addEventListener('click', async () => {
   } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
 });
 
-// ---------- Results (Orikella Social) ----------
+// ---------- Results (Ori Post) ----------
 // The period shown on the Results tab (7, 30 or 90 days).
 let RESULTS_DAYS = 30;
 // Friendly names for the DM channels.

@@ -1,4 +1,4 @@
-// Tests for the Orikella Social weekly post planner (run with: npm test).
+// Tests for the Ori Post weekly post planner (run with: npm test).
 // They use a throw-away data folder and no AI key, so nothing real is touched or posted.
 // Built-in Node test tools: test() and assert.
 import { test, before, after } from 'node:test';
