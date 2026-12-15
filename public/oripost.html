@@ -615,13 +615,21 @@
           <b>Powered by OriKey (Zero-Knowledge Guarantee):</b> Passwords, emails, and usernames are generated and encrypted <b>only inside your browser</b> (Web Crypto PBKDF2 + AES-GCM). OriPost's server and AI never see or store them. You finish SMS codes &amp; CAPTCHAs on each official site so accounts stay safe.
         </div>
 
-        <!-- Live interactive Zero-Knowledge proof card for client demos. -->
+        <!-- Encryption self-test card, plus steps anyone can follow to check it themselves. -->
         <div class="card">
-          <h2>🛡️ Live Zero-Knowledge Proof (Show Your Clients)</h2>
-          <p class="muted">Run a live cryptographic self-test right now to prove OriPost's server and AI have <b>zero access</b> to any password, email, or username.</p>
+          <h2>🛡️ Encryption Self-Test (Show Your Clients)</h2>
+          <p class="muted">Runs a quick test in this browser: it creates a sample password, locks it with AES-256, checks the locked file doesn't contain it, and counts any network requests made while it ran.</p>
           <div class="row" style="margin-top:0">
-            <button type="button" class="btn small" id="zkProofBtn">Run Live Zero-Knowledge Test</button>
+            <button type="button" class="btn small" id="zkProofBtn">Run Encryption Self-Test</button>
           </div>
+          <details style="margin-top:10px">
+            <summary>Check it yourself (don't just trust this test)</summary>
+            <ol style="margin:8px 0 0 18px;line-height:1.6">
+              <li>On a computer, press <b>F12</b> and open the <b>Network</b> tab.</li>
+              <li>Fill in step 1 below and click <b>Generate Setup Kit</b>.</li>
+              <li>Watch the Network tab: no request appears, so no password or email leaves this browser.</li>
+            </ol>
+          </details>
           <div id="zkProofOut" class="hidden" style="margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--tint);font-size:13px;line-height:1.6"></div>
         </div>
 

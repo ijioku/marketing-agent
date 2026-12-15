@@ -1,6 +1,6 @@
 // Ori Post ("Calm Breeze") client script: sign-in, Home, Post + Week planner,
 // Inbox (Comments + DMs + Keyword rules), Calendar (Week/Month), Results, Setup, and PWA updates.
-// Talks to the exact same /api/admin/... routes as the Marketing Agent dashboard.
+// Talks to the exact same /api/admin/... routes as the Orichestra dashboard.
 
 // Current business id and cached server data.
 let bizId = '';

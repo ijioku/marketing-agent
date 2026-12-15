@@ -1,4 +1,4 @@
-// Venom button for the Marketing Agent home page (copied from the Palmwine Court Hotel sample).
+// Venom button for the Orichestra home page (copied from the Palmwine Court Hotel sample).
 // Lavender tendrils grow out of the main "Try the live demo" button and reach for the mouse as it comes near;
 // the before/after phone leans gently towards the mouse too, so the page feels like it reacts. Tendrils use the
 // second base colour (lavender) with tangerine tips (the action colour), drawn on one canvas that never blocks clicks.

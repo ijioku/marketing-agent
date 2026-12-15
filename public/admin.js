@@ -43,7 +43,7 @@ const ago = (iso) => {
 const fmt = (iso) => iso ? new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
 // True if the device asks for less motion.
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-// True when this page is Ori Post (the social-media-only product) instead of the Marketing Agent.
+// True when this page is Ori Post (the social-media-only product) instead of the Orichestra.
 const SOCIAL_APP = document.documentElement.dataset.app === 'social';
 
 // Call our server's dashboard API and get the JSON answer (throws on errors).
@@ -162,7 +162,7 @@ const CHAT = SOCIAL_APP ? [
   ['guest', 'Perfect, send it 👍'],
   // The assistant schedules it to every platform.
   ['bot', 'Scheduled for 6:00pm → Instagram, Facebook, TikTok and YouTube Shorts ✅'],
-// Marketing Agent: a hotel guest books a room through the assistant.
+// Orichestra: a hotel guest books a room through the assistant.
 ] : [
   ['guest', 'Good evening! Any room free this Friday? 🙏'],
   ['bot', 'Yes! A standard room is ₦65,000 a night, breakfast for two included. Shall I hold one for you?'],

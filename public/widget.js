@@ -13,7 +13,7 @@
   // Our server's address, taken from where this script was loaded.
   const server = new URL(script.src).origin;
   // No business id: warn the site owner in the console and stop.
-  if (!businessId) return console.warn('[marketing-agent] missing data-business attribute');
+  if (!businessId) return console.warn('[orichestra] missing data-business attribute');
 
   // Stable anonymous visitor id so the conversation continues across page loads.
   // Will hold this visitor's id.
@@ -202,8 +202,10 @@
   // The × closes it.
   $('.close').addEventListener('click', () => panel.classList.remove('open'));
   // The website can open the chat from its own buttons ("Ask a question"):
-  //   window.dispatchEvent(new Event('marketing-agent:open'))
+  //   window.dispatchEvent(new Event('orichestra:open'))
   // Listen for that event.
+  window.addEventListener('orichestra:open', open);
+  // Also listen for the old name, so client websites that still use it keep working.
   window.addEventListener('marketing-agent:open', open);
 
   // The visitor pressed Send:

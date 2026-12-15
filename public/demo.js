@@ -86,7 +86,7 @@ const el = (tag, text, cls) => { const e = document.createElement(tag); if (text
 const $ = (s) => document.getElementById(s);
 
 // "Ask a question" opens the chat widget.
-document.getElementById('ask').addEventListener('click', () => window.dispatchEvent(new Event('marketing-agent:open')));
+document.getElementById('ask').addEventListener('click', () => window.dispatchEvent(new Event('orichestra:open')));
 
 // "+234 800 000 5678" → "2348000005678" for a WhatsApp chat link.
 // Keeps only the digits of an international number (with +); otherwise no WhatsApp link.
@@ -225,7 +225,7 @@ fetch(`/api/public/business/${encodeURIComponent(id)}`)
     // Nothing to show: remove the section.
     if (!info.children.length) info.closest('section').remove();
     // The footer text with this year.
-    $('foot').textContent = `© ${new Date().getFullYear()} ${b.name} · Chat assistant by Marketing Agent · `;
+    $('foot').textContent = `© ${new Date().getFullYear()} ${b.name} · Chat assistant by Orichestra · `;
     // Plus a link to the privacy policy.
     const privacy = document.createElement('a');
     privacy.href = '/privacy';

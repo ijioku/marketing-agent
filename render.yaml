@@ -5,7 +5,7 @@
 services:
   # A website (web service)...
   - type: web
-    # ...with this name,
+    # ...with this name (kept as the old name on purpose: it is the live Orichestra service, and renaming it here could make Render create a second copy),
     name: marketing-agent
     # running on Node.js,
     runtime: node
@@ -77,7 +77,7 @@ services:
 
   # ---------- Ori Post: the social media manager as its own website ----------
   # The same code, run with APP_MODE=social: its own name, front page and demo, showing only the social tools.
-  # Give it its OWN free Postgres database (DATABASE_URL), so its customers are kept apart from the Marketing Agent's.
+  # Give it its OWN free Postgres database (DATABASE_URL), so its customers are kept apart from the Orichestra's.
   - type: web
     # The service's name (its address becomes oripost-xxxx.onrender.com).
     name: oripost

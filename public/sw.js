@@ -4,7 +4,7 @@
 // left on the phone and you never see stale numbers.
 // The cache's name (bumped to v16 so phones drop the old page that had the duplicate Account setup screen).
 const CACHE = 'ma-shell-v16';
-// The files kept for offline use (includes both Marketing Agent and Ori Post shell assets).
+// The files kept for offline use (includes both Orichestra and Ori Post shell assets).
 const SHELL = ['/admin', '/admin.js', '/oripost.css', '/oripost.js', '/oripost-accounts.js', '/vault-crypto.js', '/oripost-icon.svg', '/theme-init.js', '/motion.js', '/icon.svg', '/manifest.webmanifest'];
 
 // When the app is installed:

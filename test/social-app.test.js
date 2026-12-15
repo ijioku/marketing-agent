@@ -24,7 +24,7 @@ test('the dashboard page turns into Ori Post', () => {
   // The new headline is there.
   assert.match(html, /Post once\. Everywhere\./);
   // The old product name is gone everywhere.
-  assert.ok(!html.includes('Marketing Agent'));
+  assert.ok(!html.includes('Orichestra'));
   // The old hotel-chat headline is gone.
   assert.ok(!html.includes('Never leave a customer on read'));
 });
@@ -34,7 +34,7 @@ test('the home-screen app and other pages are renamed', () => {
   // The installed app is called Ori Post.
   assert.equal(socialManifest.name, 'Ori Post');
   // Privacy and terms pages get the new name.
-  assert.equal(brand('Privacy policy · Marketing Agent'), 'Privacy policy · Ori Post');
+  assert.equal(brand('Privacy policy · Orichestra'), 'Privacy policy · Ori Post');
 });
 
 // Test: Ori Post's standalone Calm Breeze screens, palette, and CSP rules are intact.
@@ -47,7 +47,7 @@ test('Ori Post Calm Breeze screens have all 5 views, approved colours, and no in
   assert.match(oriHtml, /href="\/oripost\.css"/);
   assert.match(oriHtml, /src="\/oripost\.js"/);
   assert.match(oriHtml, /src="\/oripost-icon\.svg"/);
-  assert.ok(!oriHtml.includes('Marketing Agent'));
+  assert.ok(!oriHtml.includes('Orichestra'));
   // All 5 main screens plus Business setup are present.
   for (const panel of ['home', 'post', 'inbox', 'calendar', 'results', 'setup']) {
     assert.ok(oriHtml.includes(`data-panel="${panel}"`), `missing panel ${panel}`);

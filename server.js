@@ -363,7 +363,7 @@ function notifyOwner(biz, lead) {
     'Reply quickly: people who hear back within minutes are far more likely to book.',
   ];
   // Send the email; if sending fails, only log it (the inquiry is already saved).
-  sendEmail({ to: biz.email, toName: biz.name, fromName: 'Marketing Agent', subject: `New inquiry: ${lead.name || lead.phone || lead.email}`, text: lines.join('\n') }).catch((err) =>
+  sendEmail({ to: biz.email, toName: biz.name, fromName: 'Orichestra', subject: `New inquiry: ${lead.name || lead.phone || lead.email}`, text: lines.join('\n') }).catch((err) =>
     console.error('[inquiry] owner alert failed:', err.message)
   );
 }
@@ -384,7 +384,7 @@ const metaTags = ({ title, description, url, image = `${APP_URL}/og.png` }) =>
   // Only add them when a description was given; otherwise return nothing.
   description
     ? `<meta name="description" content="${escapeHtml(description)}">${url ? `<link rel="canonical" href="${escapeHtml(url)}"><meta property="og:url" content="${escapeHtml(url)}">` : ''}
-<meta property="og:type" content="website"><meta property="og:site_name" content="Marketing Agent"><meta property="og:title" content="${escapeHtml(title)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Orichestra"><meta property="og:title" content="${escapeHtml(title)}">
 <meta property="og:description" content="${escapeHtml(description)}"><meta property="og:image" content="${escapeHtml(image)}"><meta name="twitter:card" content="summary_large_image">`
     : '';
 // The start of every small server-made page: doctype, title, preview tags, icon, font, theme and base styles.
@@ -513,7 +513,7 @@ ${isPreview ? '<a class="btn" href="/admin#leads" style="background:transparent;
 
 // The sign-in page carries search and link-preview tags that need the site's full address
 // (WhatsApp and Google ignore relative links), so the server fills in __APP_URL__.
-// Read the dashboard HTML once at startup: Ori Post gets its own Calm Breeze page; Marketing Agent stays untouched.
+// Read the dashboard HTML once at startup: Ori Post gets its own Calm Breeze page; Orichestra stays untouched.
 const pageHtml = fs.readFileSync(path.join(PUBLIC_DIR, SOCIAL_APP ? 'oripost.html' : 'admin.html'), 'utf8').replaceAll('__APP_URL__', APP_URL);
 // Old address /admin.html permanently redirects to /admin.
 app.get('/admin.html', (req, res) => res.redirect(301, '/admin'));
@@ -553,7 +553,7 @@ app.get('/demo', (req, res) => {
 app.get('/admin', (req, res) => res.type('html').send(pageHtml));
 // The public home page (read once at startup, with the site address filled in).
 const homeHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'home.html'), 'utf8').replaceAll('__APP_URL__', APP_URL);
-// Marketing Agent shows its home page; Ori Post still goes straight to sign in.
+// Orichestra shows its home page; Ori Post still goes straight to sign in.
 app.get('/', (req, res) => (SOCIAL_APP ? res.redirect('/admin') : res.type('html').send(homeHtml)));
 // Hosting platforms ping this to check the app is alive.
 app.get('/healthz', (req, res) => res.json({ ok: true }));
@@ -580,7 +580,7 @@ article a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
 .links{margin-top:22px;text-align:center;color:var(--muted);font-size:14px}.links a{color:inherit;margin:0 8px}
 :focus-visible{outline:2px solid #6d5efc;outline-offset:2px}
 </style></head><body><div class="doc">
-<div class="bar"><a class="home" href="/admin">Marketing Agent</a>
+<div class="bar"><a class="home" href="/admin">Orichestra</a>
 <div class="sw" role="group" aria-label="Theme"><button data-t="system">System</button><button data-t="dark">Dark</button><button data-t="light">Light</button></div></div>
 <article>${body}</article>
 <p class="links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/admin">Sign in</a></p></div>
@@ -590,8 +590,8 @@ ${motionBackground(['#6d5efc', '#12b5a5', '#f4b13e', '#ff6b3d'])}</body></html>`
 // The privacy policy page.
 app.get('/privacy', (req, res) =>
   // Fill the layout with the policy text, plus a description and address for Google.
-  res.send(brand(docPage('Privacy policy · Marketing Agent', privacyBody({ supportEmail: SUPPORT_EMAIL }), {
-    description: 'What information Marketing Agent holds for businesses and their customers, who handles it, how it is protected and your rights under the Nigeria Data Protection Act.',
+  res.send(brand(docPage('Privacy policy · Orichestra', privacyBody({ supportEmail: SUPPORT_EMAIL }), {
+    description: 'What information Orichestra holds for businesses and their customers, who handles it, how it is protected and your rights under the Nigeria Data Protection Act.',
     url: `${APP_URL}/privacy`,
   // brand(): says "Ori Post" instead when running in social mode.
   })))
@@ -599,8 +599,8 @@ app.get('/privacy', (req, res) =>
 // The terms of service page, built the same way.
 app.get('/terms', (req, res) =>
   // Fill the layout with the terms text, plus a description and address for Google.
-  res.send(brand(docPage('Terms of service · Marketing Agent', termsBody({ supportEmail: SUPPORT_EMAIL }), {
-    description: 'The rules for businesses using Marketing Agent: accounts, customer data, the AI assistant, payment and ending the service.',
+  res.send(brand(docPage('Terms of service · Orichestra', termsBody({ supportEmail: SUPPORT_EMAIL }), {
+    description: 'The rules for businesses using Orichestra: accounts, customer data, the AI assistant, payment and ending the service.',
     url: `${APP_URL}/terms`,
   // brand(): says "Ori Post" instead when running in social mode.
   })))
@@ -771,7 +771,7 @@ app.post('/api/admin/forgot', (req, res) => {
     sendEmail({
       to: reset.user.email,
       toName: reset.user.name,
-      fromName: 'Marketing Agent',
+      fromName: 'Orichestra',
       subject: 'Reset your password',
       text: [`Hi${reset.user.name ? ' ' + reset.user.name.split(' ')[0] : ''},`, '', 'Someone (hopefully you) asked to reset your dashboard password. Open this link to choose a new one:', '', link, '', 'It works once, for 30 minutes. If you did not ask for this, ignore this email: your password stays the same.'].join('\n'),
     // If the email fails, only log it.
@@ -1413,7 +1413,7 @@ app.listen(PORT, () => {
   // Read the AI settings for the start-up message.
   const ai = aiInfo();
   // Print the address to open.
-  console.log(`\n${SOCIAL_APP ? 'Ori Post' : 'Marketing agent'} running → http://localhost:${PORT}/admin`);
+  console.log(`\n${SOCIAL_APP ? 'Ori Post' : 'Orichestra'} running → http://localhost:${PORT}/admin`);
   // Print which storage is in use.
   console.log(`Storage: ${storage === 'database' ? 'Postgres database (DATABASE_URL)' : 'local files'}`);
   // Print whether real AI is on.

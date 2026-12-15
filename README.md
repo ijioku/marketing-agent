@@ -1,8 +1,8 @@
-# Marketing Agent
+# Orichestra
 
 **An AI assistant that answers a business's customers day and night, and brings old customers back.**
 
-Most customers don't leave because they're unhappy. They just forget, or they message at 11pm and nobody answers. Marketing Agent answers on WhatsApp, Instagram and the business's website, saves everyone who gets in touch as an inquiry, and writes a warm, personal message to each customer who hasn't been back in a while. The owner approves everything before it goes out.
+Most customers don't leave because they're unhappy. They just forget, or they message at 11pm and nobody answers. Orichestra answers on WhatsApp, Instagram and the business's website, saves everyone who gets in touch as an inquiry, and writes a warm, personal message to each customer who hasn't been back in a while. The owner approves everything before it goes out.
 
 **Live demo:** [marketing-agent-8qmi.onrender.com/admin](https://marketing-agent-8qmi.onrender.com/admin) → click **Try the demo** (no sign-up). It may take ~50 seconds to wake up.
 
@@ -35,8 +35,8 @@ Most customers don't leave because they're unhappy. They just forget, or they me
 Requires [Node.js](https://nodejs.org) 22.9 or newer (24 LTS recommended).
 
 ```bash
-git clone https://github.com/ijioku/marketing-agent.git
-cd marketing-agent
+git clone https://github.com/ijioku/orichestra.git
+cd orichestra
 npm install
 npm start
 ```

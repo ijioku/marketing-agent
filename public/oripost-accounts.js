@@ -48,11 +48,11 @@ if (platBox) {
   }));
 }
 
-// Live interactive Zero-Knowledge proof test (for live client demos).
+// Encryption self-test (for client demos): reports honestly and fails if anything goes wrong.
 $('#zkProofBtn')?.addEventListener('click', async () => {
   const out = $('#zkProofOut');
   out.classList.remove('hidden');
-  out.textContent = 'Running live Web Crypto Zero-Knowledge proof…';
+  out.textContent = 'Running the encryption self-test…';
   const beforeNet = performance.getEntriesByType('resource').length;
   const sampleSecret = { email: 'client-proof@example.com', password: generatePassword(16) };
   const master = 'DemoMaster!2026';
@@ -62,14 +62,19 @@ $('#zkProofBtn')?.addEventListener('click', async () => {
   const recovered = await decryptVault(env, master);
   const afterNet = performance.getEntriesByType('resource').length;
   const netDelta = Math.max(0, afterNet - beforeNet);
+  // True when the unlocked copy matches the original password.
+  const matched = recovered.password === sampleSecret.password;
+  // The test only passes when nothing leaked, no request was made and unlocking worked.
+  const passed = !containsPlain && netDelta === 0 && matched;
 
   out.replaceChildren(
-    el('b', '✅ VERIFIED: Zero-Knowledge Proof Passed'),
-    el('div', `1. Generated unique password locally in browser RAM: ${sampleSecret.password.slice(0, 4)}••••••••••••`),
-    el('div', `2. Encrypted with PBKDF2-SHA256 + AES-GCM-256 → ciphertext preview: ${env.cipher.slice(0, 42)}…`),
-    el('div', `3. Plaintext email or password visible in encrypted vault? ${containsPlain ? 'YES (FAIL)' : 'NO (0% leaked)'}`),
-    el('div', `4. Network requests sent to OriPost server or AI during test: ${netDelta} (0 bytes sent)`),
-    el('div', `5. Local decryption with Master Password matched original secret? ${recovered.password === sampleSecret.password ? 'YES ✓' : 'NO'}`)
+    el('b', passed ? '✅ Self-test passed' : '❌ Self-test failed: see the lines below'),
+    el('div', `1. Made a sample password in this browser: ${sampleSecret.password.slice(0, 4)}••••••••••••`),
+    el('div', `2. Locked it with PBKDF2-SHA256 + AES-GCM-256. Start of the locked text: ${env.cipher.slice(0, 42)}…`),
+    el('div', `3. Can the password or email be read in the locked text? ${containsPlain ? 'YES (FAIL)' : 'NO'}`),
+    el('div', `4. Network requests made while the test ran: ${netDelta}${netDelta === 0 ? '' : ' (FAIL)'}`),
+    el('div', `5. Unlocking with the master password gave back the same password? ${matched ? 'YES' : 'NO (FAIL)'}`),
+    el('div', 'This test runs OriPost\'s own code. To check it independently, follow "Check it yourself" above.')
   );
 });
 
