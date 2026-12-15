@@ -2,8 +2,8 @@
 // It caches only the app shell (page, icon). Customer data and API calls are
 // NEVER cached: they always come fresh from the server, so nothing private is
 // left on the phone and you never see stale numbers.
-// The cache's name (bumped to v16 so phones drop the old page that had the duplicate Account setup screen).
-const CACHE = 'ma-shell-v16';
+// The cache's name (bumped to v17 so phones pick up the Orichestra name and the honest self-test).
+const CACHE = 'ma-shell-v17';
 // The files kept for offline use (includes both Orichestra and Ori Post shell assets).
 const SHELL = ['/admin', '/admin.js', '/oripost.css', '/oripost.js', '/oripost-accounts.js', '/vault-crypto.js', '/oripost-icon.svg', '/theme-init.js', '/motion.js', '/icon.svg', '/manifest.webmanifest'];
 
